@@ -3,10 +3,11 @@
 const REC = window.REC, A = window.ASSETS;
 const TEC = ['J. Rojas · técnico eléctrico','M. Soto · técnico mecánico','C. Pérez · contratista de clima','L. Díaz · inspector municipal'];
 const TARIFA_HH = 25000, USD = 950, FE = 0.2017;
-const TOWER = {lat:-33.4447, lon:-70.6457};
+const TOWER = {lat:-33.44470, lon:-70.64511};
 const PROV = {lat:-33.4290, lon:-70.6110};
 const STYLE = 'https://tiles.openfreemap.org/styles/dark';
-const OVERPASS = ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const FOOT_OSM = {id:120367420, lv:19, name:'Nido Lucía', g:[[-70.645414,-33.444558],[-70.644915,-33.444463],[-70.644845,-33.444724],[-70.644892,-33.444733],[-70.644766,-33.444809],[-70.644748,-33.444806],[-70.644745,-33.444816],[-70.64502,-33.444869],[-70.645025,-33.444852],[-70.645326,-33.444918],[-70.645432,-33.444941],[-70.64548,-33.444763],[-70.645365,-33.444742],[-70.645414,-33.444558]]};
 const SITE = {edificio:{nom:'Edificio Santa Rosa 76',corto:'Santa Rosa 76',cli:'Territoria',sub:490,impl:12000,col:'linear-gradient(135deg,#40C8B0,#2a6fd6)'},comuna:{nom:'Comuna de Providencia',corto:'Providencia',cli:'Municipalidad',sub:1800,impl:35000,gasto:6447e6,col:'linear-gradient(135deg,#F28C4E,#c4527f)'}};
 const TABS = [['mide','Panel','Mide','<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>'],['predice','Predicción','Predice','<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>'],['actua','Órdenes','Actúa','<path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L3 18l3 3 6.1-6.1a4 4 0 0 0 5.6-5.6l-2.5 2.5-2.8-.7-.7-2.8z"/>'],['esg','Sostenibilidad','ESG','<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/>']];
 const S = {site:'edificio',tab:'mide',sel:{edificio:'EYE-2',comuna:'LUM-0533'},red:20,auto:!matchMedia('(prefers-reduced-motion: reduce)').matches,esgSim:false,
@@ -45,7 +46,7 @@ const store = {get:(k) => { try { return JSON.parse(localStorage.getItem(k)); } 
 
 /* ================= DATOS ABIERTOS EN VIVO ================= */
 async function getJSON(url, opt, ms = 15000) { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, Object.assign({signal:c.signal}, opt || {})); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
-async function overpass(q) { let err; for (const u of OVERPASS) { try { return await getJSON(u, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}}, 30000); } catch (e) { err = e; } } throw err; }
+function overpass(q) { return Promise.any(OVERPASS.map((u) => getJSON(u, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}}, 45000).then((j) => { if (!j || !Array.isArray(j.elements) || !j.elements.length) throw new Error('vacío'); return j; }))); }
 function srcSet(k, st, txt) { S.src[k] = {st, txt, t:Date.now()}; const el = document.getElementById('srcs'); if (el) el.innerHTML = srcHTML(); }
 async function loadWeather() {
   try { const j = await getJSON('https://api.open-meteo.com/v1/forecast?latitude=-33.44&longitude=-70.65&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&hourly=temperature_2m&timezone=America%2FSantiago&forecast_days=3');
@@ -88,20 +89,8 @@ function snapAssets() {
     if (best && bd < (a.tipo === 'Semáforo' ? 260 : 140)) { a.la = best.lat; a.lo = best.lon; a.osm = best.id; }
   });
 }
-async function loadFootprint() {
-  const c = store.get('atlas-foot-v1');
-  if (c) { S.foot = c; srcSet('foot', 'ok', footTxt()); return; }
-  try {
-    const j = await overpass(`[out:json][timeout:25];way(around:260,${TOWER.lat},${TOWER.lon})["building"];out tags geom;`);
-    const ws = j.elements.filter((w) => w.geometry && w.geometry.length > 3).map((w) => ({id:w.id, tags:w.tags || {}, lv:+((w.tags || {})['building:levels'] || 0), h:+(((w.tags || {}).height || '0').replace(',', '.')) || 0, g:w.geometry.map((p) => [p.lon, p.lat])}));
-    const num = (w) => (w.tags['addr:street'] || '').toLowerCase().includes('santa rosa') && String(w.tags['addr:housenumber'] || '') === '76';
-    let w = ws.find(num) || ws.filter((x) => x.lv >= 10 || x.h >= 35).sort((x, y) => (y.lv || y.h / 3.3) - (x.lv || x.h / 3.3))[0];
-    if (!w) throw new Error('sin edificio');
-    S.foot = {id:w.id, g:w.g, lv:w.lv, h:w.h, name:w.tags.name || ''}; store.set('atlas-foot-v1', S.foot);
-    srcSet('foot', 'ok', footTxt()); refresh();
-  } catch (e) { srcSet('foot', 'err', 'Huella OSM no disponible: se usa una huella aproximada'); }
-}
-const footTxt = () => `Huella real OSM (vía ${S.foot.id})${S.foot.lv ? ` · ${S.foot.lv} pisos en OSM` : ''} · ${nf(polyArea(S.foot.g))} m² de planta`;
+function loadFootprint() { S.foot = FOOT_OSM; srcSet('foot', 'ok', footTxt()); }
+const footTxt = () => `Vía OSM ${S.foot.id} \"${S.foot.name}\", Av. Santa Rosa 76 · ${S.foot.lv} pisos en OSM · ${nf(polyArea(S.foot.g))} m² de planta (instantánea del 07-12-2026)`;
 function local(g) { const la0 = g.reduce((s, p) => s + p[1], 0) / g.length, lo0 = g.reduce((s, p) => s + p[0], 0) / g.length, k = Math.cos(la0 * Math.PI / 180); return {pts:g.map((p) => [(p[0] - lo0) * 111320 * k, (p[1] - la0) * 110540]), la0, lo0, k}; }
 function polyArea(g) { const p = local(g).pts; let s = 0; for (let i = 0; i < p.length - 1; i++) s += p[i][0] * p[i + 1][1] - p[i + 1][0] * p[i][1]; return Math.abs(s / 2); }
 function footprint() {
@@ -273,7 +262,7 @@ function viewMide() {
     <span class="badge"><span class="dot" style="background:var(--bad);margin:0"></span>${al.length} activos piden atención</span>
     <h2>Una semana <em>${al.length > 5 ? 'exigente' : 'decisiva'}</em> para ${ed ? 'la torre' : 'la comuna'}</h2>
     <p>${esc(worst.id)} encabeza el riesgo: ${esc(worst.nota || worst.n)} ${ed ? 'Gemelo digital georreferenciado de la torre recibida el 6 de noviembre de 2026.' : 'Inventario georreferenciado sobre el límite comunal oficial.'}</p>
-    <div class="stats"><div><b data-live="kw:">${nf(S.kw[S.site])} kW</b><span>demanda ahora</span></div><div><b>${rows.length}</b><span>activos Atlas</span></div><div><b>${ed ? (S.wx ? nf(heat()) + ' °C' : '—') : (S.osm ? nf(S.osm.sem.length) : '—')}</b><span>${ed ? 'máxima de hoy (Open-Meteo)' : 'semáforos reales en OSM'}</span></div></div>
+    <div class="stats"><div><b data-live="kw:">${nf(S.kw[S.site])} kW</b><span>demanda ahora</span></div><div><b>${rows.length}</b><span>activos Atlas</span></div><div><b id="hs3">${ed ? (S.wx ? nf(heat()) + ' °C' : '—') : (S.osm ? nf(S.osm.sem.length) : '—')}</b><span>${ed ? 'máxima de hoy (Open-Meteo)' : 'semáforos reales en OSM'}</span></div></div>
     <div class="btns" style="margin-top:0"><button class="pill pri" data-sel="${worst.id}" data-go="predice">Ver el más urgente</button><button class="pill" data-go="actua">Crear orden de trabajo</button></div>
   </div>${ring(salud, 'salud del portafolio', salud < 60 ? '#FF9F0A' : '#30D158')}</section>
   <section class="kpis">
@@ -304,6 +293,7 @@ function viewMide() {
   initMap();
 }
 function updateMide() {
+  const h3 = document.getElementById('hs3'); if (h3) h3.textContent = S.site === 'edificio' ? (S.wx ? nf(heat()) + ' °C' : '—') : (S.osm ? nf(S.osm.sem.length) : '—');
   const f = document.getElementById('ficha'); if (f) f.innerHTML = ficha(cur());
   const t = document.getElementById('inv'); if (t) t.innerHTML = invRows();
   const s = document.getElementById('srcs'); if (s) s.innerHTML = srcHTML();
