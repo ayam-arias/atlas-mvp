@@ -85,6 +85,17 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .camview{position:relative;min-height:300px;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--stroke)}
 .pick.on{border-color:rgba(242,140,78,.7);background:rgba(242,140,78,.12)}
 #extLinks .pill{text-decoration:none;color:var(--ink)}
+@media(max-width:640px){
+.seg{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;padding:7px 11px;font-size:13px}
+.hd>.tools,.hd>div:has(.seg){width:100%}.tools{gap:6px}
+.w3ctl{left:10px;right:10px;justify-content:space-between;flex-wrap:nowrap}.w3ctl .seg{width:auto}
+.w3top{top:58px;left:10px;right:10px;max-width:none!important;font-size:12px;padding:6px 12px!important}
+.w3help{left:10px;bottom:10px;font-size:11px;max-width:55%}
+.w3pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);right:10px;bottom:10px}
+.lg{display:none}
+#plan:has(.w3canvas){height:460px!important}
+}
 </style>
 </head>
 <body>
@@ -308,7 +319,7 @@ body.solo .phone{width:100%;padding:0;border-radius:0;background:none;box-shadow
 
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/echarts.min.js"></script>
-<script src="data.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="data.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
