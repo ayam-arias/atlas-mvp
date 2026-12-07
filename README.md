@@ -13,9 +13,20 @@
 
 Enlace directo a la app del técnico (lo que abre el QR): `index.html#tec-eye-2`
 
+## Datos abiertos en vivo
+
+| Fuente | Qué aporta |
+|---|---|
+| OpenStreetMap · Overpass API | Huella real de la torre Santa Rosa 76, límite comunal de Providencia, semáforos, luminarias y cámaras mapeadas (solo ubicación) |
+| OpenFreeMap | Mapa base oscuro y edificios 3D |
+| Open-Meteo | Temperatura, máxima del día, puesta de sol y calidad del aire en Santiago |
+| USGS | Sismos recientes cerca de Santiago (alertas de inspección) |
+
+La UOCT y el municipio no publican una API abierta de cámaras ni del estado de semáforos: ese estado se simula y queda rotulado como tal.
+
 ## Uso
 
-Es una sola página HTML sin instalación. Se abre en cualquier navegador o se publica con GitHub Pages.
+Página estática (index.html, app.js, data.js y librerías en lib/). Publicada con GitHub Pages; el mapa y los datos en vivo requieren conexión a internet.
 
 ## Advertencia
 

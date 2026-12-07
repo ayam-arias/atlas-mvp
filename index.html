@@ -7,6 +7,7 @@
 <title>Atlas · Infraestructura que piensa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600&display=swap">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 /* VOICE: centro de control sereno, de producto real, no de folleto.
    IDEA: vidrio esmerilado sobre un plano de curvas de nivel: la infraestructura vista desde arriba.
@@ -22,6 +23,38 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,-ap
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.map{position:relative;height:520px;border-radius:18px;overflow:hidden;margin-top:10px;background:rgba(0,0,0,.25);border:1px solid var(--stroke)}
+.map.sm{height:440px}
+.mapfb{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:14px;padding:20px}
+.ovl{position:absolute;z-index:3;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ovl.tl{top:12px;left:12px}.ovl.tr{top:12px;right:12px}.ovl.bl{bottom:12px;left:12px}
+.ovl .glass{border-radius:14px;padding:8px 12px;font-size:12.5px;background:rgba(14,20,34,.62)}
+.maplibregl-ctrl-group{background:rgba(20,28,44,.75)!important;border:1px solid var(--stroke)!important;border-radius:12px!important;backdrop-filter:blur(12px)}
+.maplibregl-ctrl-group button span{filter:invert(1)}
+.maplibregl-ctrl-scale{background:rgba(20,28,44,.7)!important;color:#fff!important;border-color:rgba(255,255,255,.6)!important;font-size:11px}
+.maplibregl-ctrl-attrib{background:rgba(10,18,32,.6)!important;color:var(--dim)!important;font-size:10.5px}
+.maplibregl-ctrl-attrib a{color:var(--mut)!important}
+.maplibregl-popup-content{background:rgba(20,28,44,.92)!important;color:var(--ink);border:1px solid var(--stroke);border-radius:14px!important;padding:10px 12px!important;font:13px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4)!important}
+.maplibregl-popup-tip{border-top-color:rgba(20,28,44,.92)!important;border-bottom-color:rgba(20,28,44,.92)!important}
+.maplibregl-popup-close-button{color:#fff}
+.plan{position:relative;min-height:300px;margin-top:8px}.plan svg{width:100%;height:100%;position:absolute;inset:0}
+.ch{height:300px;margin-top:8px}
+.src{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;font-size:13.5px;margin-top:10px}
+.src small{color:var(--dim)}
+.st{width:9px;height:9px;border-radius:50%;background:var(--mnt)}.st.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.st.err{background:var(--bad)}.st.load{background:var(--warn);animation:lp 1.2s infinite}
+.wx{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;background:rgba(0,0,0,.25);border:1px solid var(--stroke);border-radius:999px;padding:4px 10px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.step{background:var(--glass);border:1px solid var(--stroke);border-radius:16px;padding:10px 12px;font-size:12.5px;color:var(--mut)}
+.step b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+.step.done{border-color:rgba(48,209,88,.55);background:rgba(48,209,88,.1)}.step.now{border-color:rgba(242,140,78,.7);background:rgba(242,140,78,.12)}
+.actbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--stroke)}
+.rk .qa{opacity:0;transition:opacity .15s}.rk:hover .qa,.rk.sel .qa{opacity:1}
+#view .rk{grid-template-columns:2.4rem minmax(0,1fr) 5rem auto auto}
+#view .rklist{max-height:660px;overflow:auto;margin-top:10px;padding-right:4px}
+@media(max-width:640px){#view .rk{grid-template-columns:2.2rem minmax(0,1fr) auto}#view .rk .meter,#view .rk .qa{display:none}}
 </style>
 </head>
 <body>
@@ -109,7 +142,7 @@ main{display:flex;flex-direction:column;gap:18px;min-width:0}
   </header>
   <div id="sitebar"></div>
   <div id="view" aria-live="polite"></div>
-  <p class="foot">MVP demostrativo del Grupo 3 · Diplomado en Innovación Estratégica con IA, UANDES 2026. Inventario, estados, costos, lecturas en vivo y órdenes de trabajo son datos de muestra; la torre es esquemática y el plano comunal no tiene escala. El riesgo usa reglas explicables (versión MVP) que se calibran con el historial del cliente en el piloto. Fuentes: Cuenta Pública 2025 de Providencia (citada en el pitch); factor SEN 2024 de 0,2017 tCO₂e/MWh (Cochilco, 2025); ahorro LED de 40 % a 90 % (Ministerio de Energía).</p>
+  <p class="foot">MVP demostrativo del Grupo 3 · Diplomado en Innovación Estratégica con IA, UANDES 2026. Inventario, estados, costos, lecturas de sensores y órdenes de trabajo son datos de muestra; la volumetría de la torre usa la huella real de OpenStreetMap y la distribución interior es aproximada. El riesgo usa reglas explicables (versión MVP) que se calibran con el historial del cliente en el piloto. Datos abiertos en vivo: OpenStreetMap (Overpass API), OpenFreeMap, Open-Meteo y USGS. Fuentes: Cuenta Pública 2025 de Providencia (citada en el pitch); factor SEN 2024 de 0,2017 tCO₂e/MWh (Cochilco, 2025); ahorro LED de 40 % a 90 % (Ministerio de Energía); Programa HuellaChile y Ley 21.455, art. 30 (Ministerio del Medio Ambiente).</p>
 </main>
 </div>
 <nav class="tabbar glass" id="tabbar" aria-label="Módulos"></nav>
@@ -243,508 +276,9 @@ body.solo .phone{width:100%;padding:0;border-radius:0;background:none;box-shadow
 <div class="drawer glass" id="drawer" role="dialog" aria-label="Panel"><div class="hd"><h2 id="dTitle">Actividad</h2><button class="pill sm" data-act="close">Cerrar</button></div><div class="list" id="dList"></div></div>
 <div class="toast glass" id="toast" role="status"></div>
 
-<script>
-{
-const REC = [{"id": "S2-N", "nombre": "Estacionamientos nivel −2", "corto": "Estac. −2", "nivel": -2, "tipo": "Estacionamientos", "estado": "Operativo", "x": -8, "y": -6, "w": 38, "d": 36, "h": 3.0}, {"id": "S2-S", "nombre": "Sala de bombas y eyectores", "corto": "Bombas −2", "nivel": -2, "tipo": "Técnico", "estado": "Crítico", "x": 30, "y": -6, "w": 38, "d": 36, "h": 3.0}, {"id": "S1-N", "nombre": "Estacionamientos nivel −1", "corto": "Estac. −1", "nivel": -1, "tipo": "Estacionamientos", "estado": "Operativo", "x": -8, "y": -6, "w": 38, "d": 36, "h": 3.0}, {"id": "S1-S", "nombre": "Cámaras de frío y bodegas", "corto": "Bodegas −1", "nivel": -1, "tipo": "Técnico", "estado": "Alerta", "x": 30, "y": -6, "w": 38, "d": 36, "h": 3.0}, {"id": "P01-N", "nombre": "Hall de acceso Santa Rosa", "corto": "Hall P1", "nivel": 1, "tipo": "Acceso", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P01-S", "nombre": "Recepción, control y seguridad", "corto": "Control P1", "nivel": 1, "tipo": "Acceso", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P02-N", "nombre": "Casino del personal", "corto": "Casino P2", "nivel": 2, "tipo": "Casino", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P02-S", "nombre": "Cocina del casino", "corto": "Cocina P2", "nivel": 2, "tipo": "Casino", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P03-N", "nombre": "Oficinas piso 3, ala norte", "corto": "P3 N", "nivel": 3, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P03-S", "nombre": "Oficinas piso 3, ala sur", "corto": "P3 S", "nivel": 3, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P04-N", "nombre": "Oficinas piso 4, ala norte", "corto": "P4 N", "nivel": 4, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P04-S", "nombre": "Oficinas piso 4, ala sur", "corto": "P4 S", "nivel": 4, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P05-N", "nombre": "Oficinas piso 5, ala norte", "corto": "P5 N", "nivel": 5, "tipo": "Oficinas", "estado": "Mantención", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P05-S", "nombre": "Oficinas piso 5, ala sur", "corto": "P5 S", "nivel": 5, "tipo": "Oficinas", "estado": "Mantención", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P06-N", "nombre": "Oficinas piso 6, ala norte", "corto": "P6 N", "nivel": 6, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P06-S", "nombre": "Oficinas piso 6, ala sur", "corto": "P6 S", "nivel": 6, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P07-N", "nombre": "Oficinas piso 7, ala norte", "corto": "P7 N", "nivel": 7, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P07-S", "nombre": "Oficinas piso 7, ala sur", "corto": "P7 S", "nivel": 7, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P08-N", "nombre": "Oficinas piso 8, ala norte", "corto": "P8 N", "nivel": 8, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P08-S", "nombre": "Oficinas piso 8, ala sur", "corto": "P8 S", "nivel": 8, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P09-N", "nombre": "Oficinas piso 9, ala norte", "corto": "P9 N", "nivel": 9, "tipo": "Oficinas", "estado": "Alerta", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P09-S", "nombre": "Oficinas piso 9, ala sur", "corto": "P9 S", "nivel": 9, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P10-N", "nombre": "Oficinas piso 10, ala norte", "corto": "P10 N", "nivel": 10, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P10-S", "nombre": "Oficinas piso 10, ala sur", "corto": "P10 S", "nivel": 10, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P11-N", "nombre": "Oficinas piso 11, ala norte", "corto": "P11 N", "nivel": 11, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P11-S", "nombre": "Oficinas piso 11, ala sur", "corto": "P11 S", "nivel": 11, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P12-N", "nombre": "Oficinas piso 12, ala norte", "corto": "P12 N", "nivel": 12, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P12-S", "nombre": "Oficinas piso 12, ala sur", "corto": "P12 S", "nivel": 12, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P13-N", "nombre": "Oficinas piso 13, ala norte", "corto": "P13 N", "nivel": 13, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P13-S", "nombre": "Oficinas piso 13, ala sur", "corto": "P13 S", "nivel": 13, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P14-N", "nombre": "Oficinas piso 14, ala norte", "corto": "P14 N", "nivel": 14, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P14-S", "nombre": "Oficinas piso 14, ala sur", "corto": "P14 S", "nivel": 14, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P15-N", "nombre": "Oficinas piso 15, ala norte", "corto": "P15 N", "nivel": 15, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P15-S", "nombre": "Oficinas piso 15, ala sur", "corto": "P15 S", "nivel": 15, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P16-N", "nombre": "Oficinas piso 16, ala norte", "corto": "P16 N", "nivel": 16, "tipo": "Oficinas", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P16-S", "nombre": "Oficinas piso 16, ala sur", "corto": "P16 S", "nivel": 16, "tipo": "Oficinas", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P17-N", "nombre": "Ex directorio y gerencia general", "corto": "Directorio P17", "nivel": 17, "tipo": "Dirección", "estado": "Operativo", "x": 0, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P17-S", "nombre": "Ex biblioteca y sala TI", "corto": "TI P17", "nivel": 17, "tipo": "Dirección", "estado": "Operativo", "x": 30, "y": 0, "w": 30, "d": 24, "h": 3.4}, {"id": "P18-N", "nombre": "Sala de máquinas de ascensores", "corto": "Máq. ascensores", "nivel": 18, "tipo": "Técnico", "estado": "Alerta", "x": 12, "y": 4, "w": 18, "d": 16, "h": 3.4}, {"id": "P18-S", "nombre": "Sala de equipos de clima", "corto": "Clima P18", "nivel": 18, "tipo": "Técnico", "estado": "Operativo", "x": 30, "y": 4, "w": 18, "d": 16, "h": 3.4}, {"id": "P19-N", "nombre": "Instalaciones de cubierta", "corto": "Cubierta P19", "nivel": 19, "tipo": "Técnico", "estado": "Operativo", "x": 12, "y": 4, "w": 18, "d": 16, "h": 3.4}, {"id": "P19-S", "nombre": "Ex sala de radiocomunicaciones", "corto": "Radio P19", "nivel": 19, "tipo": "Técnico", "estado": "Mantención", "x": 30, "y": 4, "w": 18, "d": 16, "h": 3.4}];
-const A = [
-// ---------- Edificio Santa Rosa 76 (equipos) ----------
-{id:'ASC-A1',s:'edificio',tipo:'Ascensor',n:'Ascensor batería A, 16 personas',e:'Operativo',c:4,q:82,ed:9,v:20,f:0,u:'2026-11-05',p:'2027-01-05',rep:1.8,rz:95,fa:6,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:26.5,py:9.2,d0:-2,d1:18},
-{id:'ASC-A2',s:'edificio',tipo:'Ascensor',n:'Ascensor batería A, 16 personas',e:'Operativo',c:4,q:80,ed:9,v:20,f:1,u:'2026-11-05',p:'2027-01-05',rep:1.8,rz:95,fa:6,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:28.8,py:9.2,d0:-2,d1:18},
-{id:'ASC-A3',s:'edificio',tipo:'Ascensor',n:'Ascensor batería A, 16 personas',e:'Operativo',c:4,q:79,ed:9,v:20,f:0,u:'2026-11-05',p:'2027-01-05',rep:1.8,rz:95,fa:6,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:31.1,py:9.2,d0:-2,d1:18},
-{id:'ASC-A4',s:'edificio',tipo:'Ascensor',n:'Ascensor batería A, 16 personas',e:'Mantención',c:4,q:58,ed:9,v:20,f:3,u:'2026-08-12',p:'2026-11-12',rep:3.5,rz:95,fa:8,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:33.4,py:9.2,d0:-2,d1:18,nota:'Nivelación irregular en paradas 7 a 12; 3 detenciones en 12 meses.'},
-{id:'ASC-B1',s:'edificio',tipo:'Ascensor',n:'Ascensor batería B, 16 personas',e:'Operativo',c:4,q:84,ed:9,v:20,f:0,u:'2026-11-05',p:'2027-01-05',rep:1.8,rz:95,fa:6,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:26.5,py:14.8,d0:-2,d1:18},
-{id:'ASC-B2',s:'edificio',tipo:'Ascensor',n:'Ascensor batería B, 16 personas',e:'Operativo',c:4,q:81,ed:9,v:20,f:1,u:'2026-11-05',p:'2027-01-05',rep:1.8,rz:95,fa:6,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:28.8,py:14.8,d0:-2,d1:18},
-{id:'ASC-B3',s:'edificio',tipo:'Ascensor',n:'Ascensor batería B, 16 personas',e:'Operativo',c:4,q:83,ed:9,v:20,f:0,u:'2026-11-05',p:'2027-01-05',rep:1.8,rz:95,fa:6,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:31.1,py:14.8,d0:-2,d1:18},
-{id:'ASC-B4',s:'edificio',tipo:'Ascensor',n:'Ascensor batería B, 16 personas',e:'Operativo',c:4,q:80,ed:9,v:20,f:0,u:'2026-11-05',p:'2027-01-05',rep:1.8,rz:95,fa:6,an:4.2,kwh:18000,ub:'P18-N',lv:18,px:33.4,py:14.8,d0:-2,d1:18},
-{id:'MONT-1',s:'edificio',tipo:'Ascensor',n:'Montacargas 1.500 kg',e:'Operativo',c:3,q:66,ed:22,v:25,f:2,u:'2026-11-05',p:'2027-01-05',rep:2.4,rz:60,fa:5,an:3.1,kwh:9000,ub:'P18-N',lv:18,px:36.2,py:12,d0:-2,d1:18},
-{id:'CH-1',s:'edificio',tipo:'Clima',n:'Enfriador de agua 1',e:'Operativo',c:5,q:61,ed:17,v:20,f:2,u:'2026-07-15',p:'2027-01-15',rep:6.5,rz:145,fa:28,an:7.8,kwh:310000,ub:'P18-S',lv:18,px:37,py:8},
-{id:'CH-2',s:'edificio',tipo:'Clima',n:'Enfriador de agua 2, respaldo',e:'Operativo',c:4,q:72,ed:17,v:20,f:0,u:'2026-07-15',p:'2027-01-15',rep:4,rz:145,fa:12,an:3.5,kwh:40000,ub:'P18-S',lv:18,px:43,py:8},
-{id:'UMA-1',s:'edificio',tipo:'Clima',n:'Manejadora de aire, pisos 1–8',e:'Operativo',c:4,q:70,ed:14,v:20,f:1,u:'2026-06-28',p:'2026-12-28',rep:2.9,rz:48,fa:9,an:3.2,kwh:120000,ub:'P18-S',lv:18,px:37,py:15.5},
-{id:'UMA-2',s:'edificio',tipo:'Clima',n:'Manejadora de aire, pisos 9–17',e:'Mantención',c:4,q:46,ed:19,v:20,f:4,u:'2026-05-10',p:'2026-11-10',rep:5.2,rz:52,fa:14,an:3.6,kwh:135000,ub:'P18-S',lv:18,px:43,py:15.5,nota:'Ala norte de los pisos 9 a 17 sin clima; rodamientos y correas con desgaste.'},
-{id:'EYE-1',s:'edificio',tipo:'Sanitario',n:'Eyector de aguas servidas 1',e:'Alerta',c:5,q:44,ed:12,v:15,f:3,u:'2026-08-04',p:'2026-11-04',rep:1.6,rz:9.5,fa:22,an:1.2,kwh:6000,ub:'S2-S',lv:-2,px:50,py:4,nota:'Opera sin respaldo mientras EYE-2 está fuera de servicio.'},
-{id:'EYE-2',s:'edificio',tipo:'Sanitario',n:'Eyector de aguas servidas 2',e:'Crítico',c:5,q:12,ed:12,v:15,f:5,u:'2026-07-20',p:'2026-10-20',rep:3.8,rz:9.5,fa:22,an:1.2,kwh:6000,ub:'S2-S',lv:-2,px:56,py:4,nota:'Fuera de servicio: motor quemado. Riesgo de inundación del subterráneo −2.'},
-{id:'BOM-1',s:'edificio',tipo:'Sanitario',n:'Bomba de agua potable',e:'Operativo',c:5,q:80,ed:6,v:15,f:0,u:'2026-06-18',p:'2026-12-18',rep:0.9,rz:7,fa:10,an:0.8,kwh:22000,ub:'S2-S',lv:-2,px:50,py:16},
-{id:'CF-1',s:'edificio',tipo:'Clima',n:'Cámaras de frío del casino',e:'Alerta',c:2,q:52,ed:21,v:15,f:2,u:'2026-08-15',p:'2026-11-15',rep:2.2,rz:18,fa:4,an:1.5,kwh:48000,ub:'S1-S',lv:-1,px:60,py:22,nota:'Desenergizadas tras la salida de Enel: revisar drenaje y humedad.'},
-{id:'GE-1',s:'edificio',tipo:'Eléctrico',n:'Grupo electrógeno de emergencia',e:'Operativo',c:5,q:74,ed:16,v:25,f:0,u:'2026-06-20',p:'2026-12-20',rep:1.4,rz:85,fa:30,an:2.4,kwh:1500,ub:'S1-S',lv:-1,px:42,py:24},
-{id:'TGBT',s:'edificio',tipo:'Eléctrico',n:'Tablero general de baja tensión',e:'Operativo',c:5,q:68,ed:25,v:30,f:1,u:'2026-08-10',p:'2027-02-10',rep:2,rz:70,fa:40,an:1.8,kwh:0,ub:'S1-S',lv:-1,px:36,py:2},
-{id:'EXT-18',s:'edificio',tipo:'Clima',n:'Extracción sala de máquinas',e:'Alerta',c:3,q:40,ed:18,v:15,f:3,u:'2026-05-08',p:'2026-11-08',rep:0.6,rz:3.2,fa:5,an:0.4,kwh:7000,ub:'P18-N',lv:18,px:16,py:12,nota:'Extracción detenida: sala de máquinas de ascensores sobre 30 °C.'},
-// ---------- Comuna de Providencia (espacio público) ----------
-{id:'LUM-0412',s:'comuna',tipo:'Luminaria',n:'Luminaria sodio 150 W',e:'Alerta',c:3,q:45,ed:14,v:12,f:3,u:'2026-06-02',p:'2026-12-02',rep:0.18,rz:0.65,fa:0.9,an:0.06,kwh:657,ub:'Av. Providencia con Los Leones',mx:560,my:222,sodio:1,nota:'Encendido intermitente; 3 reclamos vecinales en 12 meses.'},
-{id:'LUM-0418',s:'comuna',tipo:'Luminaria',n:'Luminaria LED 70 W',e:'Operativo',c:3,q:91,ed:3,v:15,f:0,u:'2026-09-10',p:'2027-03-10',rep:0.12,rz:0.55,fa:0.9,an:0.03,kwh:307,ub:'Av. Providencia con Ricardo Lyon',mx:650,my:214},
-{id:'LUM-0533',s:'comuna',tipo:'Luminaria',n:'Luminaria sodio 250 W',e:'Crítico',c:4,q:14,ed:15,v:12,f:4,u:'2026-04-11',p:'2026-10-11',rep:0.22,rz:0.75,fa:1.6,an:0.07,kwh:1095,ub:'Av. Pedro de Valdivia con Bilbao',mx:430,my:452,sodio:1,nota:'Apagada desde hace 9 días en cruce peatonal con alto flujo nocturno.'},
-{id:'LUM-0601',s:'comuna',tipo:'Luminaria',n:'Luminaria sodio 150 W',e:'Operativo',c:2,q:62,ed:11,v:12,f:1,u:'2026-07-01',p:'2027-01-01',rep:0.18,rz:0.65,fa:0.6,an:0.06,kwh:657,ub:'Parque Inés de Suárez',mx:300,my:520,sodio:1},
-{id:'LUM-0702',s:'comuna',tipo:'Luminaria',n:'Luminaria LED 70 W',e:'Operativo',c:3,q:88,ed:4,v:15,f:0,u:'2026-08-20',p:'2027-02-20',rep:0.12,rz:0.55,fa:0.9,an:0.03,kwh:307,ub:'Av. Tobalaba con Providencia',mx:890,my:196},
-{id:'LUM-0809',s:'comuna',tipo:'Luminaria',n:'Luminaria sodio 150 W',e:'Alerta',c:3,q:50,ed:13,v:12,f:2,u:'2026-05-15',p:'2026-11-15',rep:0.18,rz:0.65,fa:0.9,an:0.06,kwh:657,ub:'Av. Manuel Montt con 11 de Septiembre',mx:260,my:270,sodio:1},
-{id:'LUM-0915',s:'comuna',tipo:'Luminaria',n:'Luminaria sodio 150 W',e:'Operativo',c:2,q:66,ed:10,v:12,f:0,u:'2026-07-22',p:'2027-01-22',rep:0.18,rz:0.65,fa:0.6,an:0.06,kwh:657,ub:'Av. Andrés Bello, Parque Balmaceda',mx:220,my:150,sodio:1},
-{id:'SEM-021',s:'comuna',tipo:'Semáforo',n:'Semáforo, cruce de 4 fases',e:'Operativo',c:5,q:70,ed:9,v:15,f:1,u:'2026-09-03',p:'2027-03-03',rep:0.9,rz:18,fa:6,an:1.1,kwh:1200,ub:'Av. Providencia con Pedro de Valdivia',mx:430,my:230},
-{id:'SEM-034',s:'comuna',tipo:'Semáforo',n:'Semáforo, cruce de 4 fases',e:'Alerta',c:5,q:50,ed:13,v:15,f:3,u:'2026-06-28',p:'2026-11-28',rep:1.2,rz:18,fa:8,an:1.1,kwh:1300,ub:'Av. Bilbao con Tobalaba',mx:890,my:436,nota:'Controlador con reinicios; 3 fallas en hora punta este año.'},
-{id:'SEM-047',s:'comuna',tipo:'Semáforo',n:'Semáforo, cruce de 3 fases',e:'Operativo',c:4,q:82,ed:5,v:15,f:0,u:'2026-10-14',p:'2027-04-14',rep:0.7,rz:15,fa:5,an:0.9,kwh:1000,ub:'11 de Septiembre con Los Leones',mx:560,my:258},
-{id:'JUE-07',s:'comuna',tipo:'Juegos infantiles',n:'Módulo de juegos infantiles',e:'Alerta',c:4,q:42,ed:11,v:12,f:2,u:'2026-06-05',p:'2026-12-05',rep:1.2,rz:14,fa:9,an:0.5,kwh:0,ub:'Parque Inés de Suárez',mx:330,my:548,nota:'Corrosión en uniones del tobogán; zona cercada por precaución.'},
-{id:'JUE-12',s:'comuna',tipo:'Juegos infantiles',n:'Módulo de juegos infantiles',e:'Operativo',c:4,q:86,ed:3,v:12,f:0,u:'2026-09-30',p:'2027-03-30',rep:0.8,rz:14,fa:9,an:0.4,kwh:0,ub:'Parque Bustamante',mx:70,my:330},
-{id:'RIE-03',s:'comuna',tipo:'Riego',n:'Programador y bomba de riego',e:'Mantención',c:3,q:55,ed:8,v:10,f:2,u:'2026-10-01',p:'2026-12-01',rep:0.8,rz:4.5,fa:3.5,an:0.6,kwh:2500,ub:'Parque Balmaceda',mx:320,my:142,nota:'Sector 2 sin riego programado; válvula solenoide en revisión.'},
-{id:'RIE-09',s:'comuna',tipo:'Riego',n:'Programador y bomba de riego',e:'Operativo',c:3,q:77,ed:5,v:10,f:0,u:'2026-09-15',p:'2027-03-15',rep:0.6,rz:4.5,fa:3.5,an:0.5,kwh:2200,ub:'Parque de las Esculturas',mx:720,my:92},
-{id:'MOB-114',s:'comuna',tipo:'Mobiliario',n:'Escaño de hormigón y madera',e:'Operativo',c:1,q:60,ed:10,v:15,f:0,u:'2026-03-10',p:'2027-03-10',rep:0.15,rz:0.6,fa:0.2,an:0.03,kwh:0,ub:'Av. Providencia con Manuel Montt',mx:262,my:236},
-{id:'MOB-122',s:'comuna',tipo:'Mobiliario',n:'Refugio peatonal de paradero',e:'Alerta',c:2,q:48,ed:12,v:15,f:1,u:'2026-04-20',p:'2026-10-20',rep:0.45,rz:3.8,fa:0.8,an:0.12,kwh:180,ub:'Av. Nueva Providencia con Los Leones',mx:580,my:186},
-{id:'SEN-210',s:'comuna',tipo:'Señalética',n:'Señal PARE retrorreflectante',e:'Alerta',c:4,q:35,ed:9,v:8,f:1,u:'2025-12-01',p:'2026-12-01',rep:0.08,rz:0.12,fa:4,an:0.01,kwh:0,ub:'Av. Bilbao con Ricardo Lyon',mx:650,my:446,nota:'Reflectancia bajo norma: señal ilegible de noche.'},
-{id:'BC-02',s:'comuna',tipo:'Edificio municipal',n:'Bomba de calor, piscina de polideportivo',e:'Operativo',c:3,q:73,ed:6,v:15,f:1,u:'2026-08-08',p:'2027-02-08',rep:1.5,rz:32,fa:7,an:1.4,kwh:85000,ub:'Polideportivo comunal',mx:760,my:330}
-];
-const TEC = ['J. Rojas · técnico eléctrico','M. Soto · técnico mecánico','C. Pérez · contratista de clima','L. Díaz · inspector municipal'];
-const TARIFA_HH = 25000, USD = 950;
-const SITE = {edificio:{nom:'Edificio Santa Rosa 76',corto:'Santa Rosa 76',cli:'Territoria',sub:490,impl:12000,col:'linear-gradient(135deg,#40C8B0,#2a6fd6)'},comuna:{nom:'Comuna de Providencia',corto:'Providencia',cli:'Municipalidad',sub:1800,impl:35000,gasto:6447e6,col:'linear-gradient(135deg,#F28C4E,#c4527f)'}};
-const TABS = [['mide','Panel','Mide','<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>'],['predice','Predicción','Predice','<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>'],['actua','Órdenes','Actúa','<path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L3 18l3 3 6.1-6.1a4 4 0 0 0 5.6-5.6l-2.5 2.5-2.8-.7-.7-2.8z"/>'],['esg','Sostenibilidad','ESG','<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/>']];
-const S = {site:'edificio',tab:'mide',sel:{edificio:'EYE-2',comuna:'LUM-0533'},red:20,theta:-0.6,auto:!matchMedia('(prefers-reduced-motion: reduce)').matches,esgSim:false,
-  ots:[{id:'OT-1041',a:'UMA-2',tipo:'Preventiva',st:'abierta',tec:TEC[2],costo:0},{id:'OT-1042',a:'ASC-A4',tipo:'Correctiva',st:'validacion',tec:TEC[1],costo:2840000,esp:0},{id:'OT-1037',a:'BOM-1',tipo:'Preventiva',st:'cerrada',tec:TEC[1],costo:640000,ah:2150000},{id:'OT-2107',a:'RIE-03',tipo:'Correctiva',st:'abierta',tec:TEC[3],costo:0},{id:'OT-2099',a:'LUM-0418',tipo:'Reemplazo',st:'cerrada',tec:TEC[0],costo:610000,ah:420000}],
-  seq:1100,T:{screen:'scan',id:null,draft:null},kw:{edificio:312,comuna:41},pers:{edificio:14,comuna:0},sync:0,
-  log:[[ -42,'Sensor de nivel del pozo S2 sobre 70 %','edificio'],[ -95,'OT-1042 enviada a validación por M. Soto','edificio'],[ -160,'LUM-0533 sin consumo desde la telegestión','comuna'],[ -310,'Inspección de recepción en piso 5 iniciada','edificio'],[ -600,'OT-2099 cerrada: LUM-0418 reemplazada por LED','comuna']].map((x) => ({t:Date.now() + x[0] * 60000, txt:x[1], s:x[2]}))};
-const byId = (id) => A.find((a) => a.id === id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nf = (v, d=0) => new Intl.NumberFormat('es-CL',{maximumFractionDigits:d,minimumFractionDigits:d}).format(v);
-const M = (clp) => clp < 1 ? '$0' : clp >= 1e9 ? '$' + nf(clp/1e9,1) + ' mil M' : clp >= 1e6 ? '$' + nf(clp/1e6, clp < 1e7 ? 1 : 0) + ' M' : '$' + nf(Math.round(clp/1000)) + ' mil';
-const pad = (n) => String(n).padStart(2,'0');
-const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-const pd = (s) => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
-const ds = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const fd = (s) => { const d = pd(s); return `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`; };
-const dias = (s) => Math.round((pd(s) - today()) / 864e5);
-const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m/60)} h` : `hace ${Math.round(m/1440)} d`; };
-const EC = {'Crítico':'#FF453A','Alerta':'#FF9F0A','Mantención':'#98989D','Operativo':'#30D158'};
-const SEV = {'Crítico':3,'Alerta':2,'Mantención':1,'Operativo':0};
-const chip = (e) => `<span class="chip" style="--c:${EC[e]}">${esc(e)}</span>`;
-const site = () => A.filter((a) => a.s === S.site);
-const cur = () => byId(S.sel[S.site]) || site()[0];
-const nivelTxt = (n) => n < 0 ? `Subterráneo ${-n}` : `Piso ${n}`;
-const ubTxt = (a) => a.s === 'edificio' ? nivelTxt(a.lv) + ' · ' + ((REC.find((r) => r.id === a.ub) || {}).nombre || a.ub) : a.ub;
-const ICON = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-
-/* ---- fondo: curvas de nivel ---- */
-(() => { let s = ''; for (let k = 0; k < 18; k++) { let d = ''; const cx = 1100, cy = 380, r = 60 + k * 46; for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, w = 1 + 0.18 * Math.sin(a * 3 + k * 0.4) + 0.09 * Math.cos(a * 5 - k * 0.3); d += (i ? 'L' : 'M') + (cx + Math.cos(a) * r * w * 1.35).toFixed(1) + ',' + (cy + Math.sin(a) * r * w * 0.8).toFixed(1); } s += `<path d="${d}Z" fill="none" stroke="#fff" stroke-width="${k % 5 === 0 ? 1.4 : .7}"/>`; } document.getElementById('contours').innerHTML = s; })();
-
-/* ---- motor de riesgo explicable ---- */
-function risk(a) {
-  const fc = (100 - a.q) / 100, fe = Math.min(1, a.ed / a.v), ff = Math.min(1, a.f / 4), dv = dias(a.p);
-  const fv = dv < 0 ? Math.min(1, 0.4 + (-dv) / 90) : (dv < 15 ? 0.2 : 0);
-  const parts = [['Condición física', 0.40 * fc], ['Edad sobre vida útil', 0.20 * fe], ['Fallas en 12 meses', 0.20 * ff], ['Mantención vencida', 0.15 * fv]];
-  let p = 0.05 + parts.reduce((s, x) => s + x[1], 0);
-  if (a.e === 'Crítico') p = Math.max(p, 0.9);
-  p = Math.min(0.98, p);
-  const r = Math.round(p * a.c / 5 * 100), pa = 1 - Math.pow(1 - p, 4), esp = p * a.fa * 1e6;
-  let rec, code;
-  if ((fe >= 0.9 && (a.f >= 3 || a.q < 50)) || (a.q < 20 && a.rep > 0.35 * a.rz)) { rec = 'Reemplazar'; code = 'R'; }
-  else if (r >= 40) { rec = 'Reparar ahora'; code = 'A'; }
-  else if (r >= 30) { rec = 'Programar preventivo'; code = 'P'; }
-  else { rec = 'Monitorear'; code = ''; }
-  return {p, r, pa, esp, parts, rec, code, dv};
-}
-function explain(a, k) {
-  const top = k.parts.slice().sort((x, y) => y[1] - x[1]).filter((x) => x[1] > 0.02).slice(0, 2).map((x) => x[0].toLowerCase());
-  const why = top.length ? `Pesan sobre todo ${top.join(' y ')}.` : '';
-  if (k.code === 'R') return `${a.id} lleva ${a.ed} de ${a.v} años de vida útil, está al ${a.q} % y acumula ${a.f} fallas en 12 meses. Repararlo cuesta ${M(a.rep*1e6)} y volvería a fallar; reemplazarlo (${M(a.rz*1e6)}) corta el ciclo. ${why}`;
-  if (k.code === 'A') return `Probabilidad de falla de ${nf(k.p*100)} % en 90 días en un activo de criticidad ${a.c} de 5. Intervenir hoy cuesta ${M(a.rep*1e6)}; esperar arriesga ${M(k.esp)}. ${why}`;
-  if (k.code === 'P') return `Riesgo moderado: adelantar la mantención preventiva y revisar en 30 días. ${why}`;
-  return `Activo estable (${a.ed} de ${a.v} años). Se mantiene el plan preventivo.`;
-}
-
-/* ---- capas: toast, cajón, búsqueda ---- */
-let tt = 0;
-function toast(msg, ok = true) { const t = document.getElementById('toast'); t.innerHTML = `<span class="dot" style="background:${ok ? 'var(--ok)' : 'var(--warn)'};margin:0"></span>${esc(msg)}`; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
-function logIt(txt) { S.log.unshift({t:Date.now(), txt, s:S.site}); }
-function alerts() { return A.filter((a) => SEV[a.e] >= 2); }
-function drawer(kind) {
-  const d = document.getElementById('drawer'), L = document.getElementById('dList');
-  if (kind === 'bell') { document.getElementById('dTitle').textContent = 'Notificaciones';
-    L.innerHTML = alerts().sort((x, y) => risk(y).r - risk(x).r).map((a) => `<button class="ev2" data-go-asset="${a.id}"><span class="dot" style="background:${EC[a.e]};margin-top:6px;flex:none"></span><span><b>${esc(a.id)} · ${esc(a.n)}</b><small>${esc(SITE[a.s].corto)} · ${esc(a.nota || a.e)}</small></span></button>`).join(''); }
-  else { document.getElementById('dTitle').textContent = 'Actividad';
-    L.innerHTML = S.log.map((e) => `<div class="ev2"><span class="dot" style="background:var(--teal);margin-top:6px;flex:none"></span><span>${esc(e.txt)}<small>${esc(SITE[e.s].corto)} · ${ago(e.t)}</small></span></div>`).join(''); }
-  d.classList.add('open');
-}
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act]'); if (b) { const k = b.dataset.act; if (k === 'close') document.getElementById('drawer').classList.remove('open'); else drawer(k); return; }
-  const g = e.target.closest('[data-go-asset]'); if (g) { const a = byId(g.dataset.goAsset); S.site = a.s; S.sel[a.s] = a.id; document.getElementById('drawer').classList.remove('open'); setTab('mide'); return; }
-  if (!e.target.closest('.search')) document.getElementById('res').style.display = 'none';
-});
-const qi = document.getElementById('q'), res = document.getElementById('res');
-let hits = [], hi = 0;
-function showRes() {
-  const q = qi.value.trim().toLowerCase(); if (!q) { res.style.display = 'none'; return; }
-  hits = A.filter((a) => (a.id + ' ' + a.n + ' ' + a.tipo + ' ' + (a.ub || '') + ' ' + SITE[a.s].corto).toLowerCase().includes(q)).slice(0, 8); hi = 0;
-  res.innerHTML = hits.length ? hits.map((a, i) => `<button class="${i === hi ? 'on' : ''}" data-go-asset="${a.id}"><span><b>${esc(a.id)}</b> ${esc(a.n)}<br><small style="color:var(--dim)">${esc(SITE[a.s].corto)}</small></span>${chip(a.e)}</button>`).join('') : '<p class="note" style="padding:8px">Sin resultados.</p>';
-  res.style.display = 'block';
-}
-qi.addEventListener('input', showRes);
-qi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && hits[hi]) { res.querySelectorAll('button')[hi].click(); qi.value = ''; res.style.display = 'none'; } if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; res.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === hi)); } if (e.key === 'Escape') res.style.display = 'none'; });
-document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); qi.focus(); } });
-
-/* ---- control segmentado tipo iOS ---- */
-function seg(name, opts, val) { return `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === val}">${l}</button>`).join('')}<i></i></div>`; }
-function segFit(root) { (root || document).querySelectorAll('.seg').forEach((s) => { const b = s.querySelector('[aria-pressed=true]'), i = s.querySelector('i'); if (b && i) { i.style.width = b.offsetWidth + 'px'; i.style.transform = `translateX(${b.offsetLeft}px)`; } }); }
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('.seg button'); if (!b) return; const s = b.closest('.seg'), v = b.dataset.v;
-  s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); segFit(s.parentElement);
-  const n = s.dataset.seg;
-  setTimeout(() => { if (n === 'site') setSite(v); if (n === 'red') { S.red = +v; render(); } }, 180);
-});
-window.addEventListener('resize', () => segFit());
-
-/* ---- navegación ---- */
-function setTab(t) { S.tab = t; try { history.replaceState(null, '', '#' + t); } catch (_) {} render(true); }
-function setSite(s) { if (S.site === s) return; S.site = s; S.T = {screen:'scan'}; render(true); }
-function navs() {
-  const ac = alerts().length;
-  document.getElementById('navMain').innerHTML = TABS.map(([k, l]) => `<button class="nav" data-tab="${k}" aria-current="${S.tab === k}">${ICON(TABS.find((x) => x[0] === k)[3])}${l}${k === 'actua' ? `<span class="cnt" style="background:var(--glass3);color:var(--ink)">${S.ots.filter((o) => o.st !== 'cerrada').length}</span>` : ''}</button>`).join('');
-  document.getElementById('navSites').innerHTML = Object.entries(SITE).map(([k, s]) => `<button class="nav" data-site="${k}" aria-current="${S.site === k}"><span class="av" style="background:${s.col};width:24px;height:24px;font-size:10px">${s.corto.slice(0,2).toUpperCase()}</span>${s.corto}</button>`).join('');
-  document.getElementById('tabbar').innerHTML = TABS.map(([k, , m, p]) => `<button data-tab="${k}" aria-current="${S.tab === k}">${ICON(p)}${m}</button>`).join('');
-  document.getElementById('bellCnt').textContent = ac; document.getElementById('bellCnt2').textContent = ac;
-}
-document.addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { setTab(t.dataset.tab); return; } const s = e.target.closest('.nav[data-site]'); if (s) setSite(s.dataset.site); });
-function header() {
-  const h = new Date().getHours(), sal = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
-  document.getElementById('greet').textContent = `${sal}, ${SITE[S.site].cli}`;
-  const f = new Intl.DateTimeFormat('es-CL', {weekday:'long', day:'numeric', month:'long'}).format(new Date());
-  document.getElementById('sub').innerHTML = `${f.charAt(0).toUpperCase() + f.slice(1)} · <span class="live" id="sync">En vivo · sincronizado ahora</span>`;
-  document.getElementById('sitebar').innerHTML = `<div class="hd">${seg('site', [['edificio','Edificio Santa Rosa 76'],['comuna','Comuna de Providencia']], S.site)}<span class="note">${S.site === 'edificio' ? 'Cliente privado · torre de 19 pisos y 2 subterráneos' : 'Cliente público · espacio público comunal'}</span></div>`;
-}
-function route() {
-  const h = (location.hash || '').slice(1).toLowerCase(), m = h.match(/^tec-(.+)$/);
-  if (m) { const a = A.find((x) => x.id.toLowerCase() === m[1]); if (a) { S.site = a.s; S.sel[a.s] = a.id; S.tab = 'actua'; S.T = {screen:'ficha', id:a.id}; } document.body.classList.toggle('solo', window.innerWidth < 600); }
-  else { document.body.classList.remove('solo'); if (TABS.some((t) => t[0] === h)) S.tab = h; }
-  render(true);
-}
-window.addEventListener('hashchange', route);
-const V = document.getElementById('view');
-let raf = 0;
-function render(anim) {
-  cancelAnimationFrame(raf); navs(); header();
-  if (document.body.classList.contains('solo')) { V.innerHTML = `<div id="phone"></div>`; drawPhone(); return; }
-  ({mide:viewMide, predice:viewPredice, actua:viewActua, esg:viewEsg})[S.tab]();
-  if (anim) V.querySelectorAll('.glass').forEach((g, i) => { g.classList.add('fade'); g.style.animationDelay = Math.min(i, 8) * 40 + 'ms'; });
-  requestAnimationFrame(() => segFit());
-}
-V.addEventListener('click', (e) => {
-  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.sel) S.sel[S.site] = g.dataset.sel; if (g.dataset.go === 'actua') S.T = {screen:'ficha', id:cur().id}; setTab(g.dataset.go); return; }
-  const r = e.target.closest('[data-sel]'); if (r) { S.sel[S.site] = r.dataset.sel; render(); }
-});
-
-/* ---- lecturas en vivo ---- */
-const live = {};
-function liveOf(a) { if (!live[a.id]) live[a.id] = {t: a.s === 'edificio' ? (a.lv < 0 ? 16 : a.lv > 17 ? 31.5 : 22) + (a.e !== 'Operativo' ? 2.5 : 0) : 14, v: a.e === 'Crítico' ? 0 : 40 + (100 - a.q) * 0.5, k: a.kwh / 8760}; return live[a.id]; }
-setInterval(() => {
-  S.kw.edificio = Math.max(240, Math.min(390, S.kw.edificio + (Math.random() - .5) * 14)); S.kw.comuna = Math.max(30, Math.min(55, S.kw.comuna + (Math.random() - .5) * 3));
-  A.forEach((a) => { const l = liveOf(a); l.t += (Math.random() - .5) * .3; if (a.e !== 'Crítico') l.v = Math.max(5, Math.min(99, l.v + (Math.random() - .5) * 3)); });
-  S.sync = Date.now();
-  document.querySelectorAll('[data-live]').forEach((el) => { const [id, f] = el.dataset.live.split(':'); if (id === 'kw') el.textContent = nf(S.kw[S.site]) + ' kW'; else { const l = liveOf(byId(id)); el.textContent = f === 't' ? nf(l.t, 1) + ' °C' : f === 'v' ? nf(l.v) + ' %' : nf(l.k * (0.8 + Math.random() * .4), 1) + ' kW'; } });
-  const s = document.getElementById('sync'); if (s) s.textContent = 'En vivo · sincronizado ahora';
-}, 2500);
-
-/* ---- piezas comunes ---- */
-function spark(seed, col) { let v = 50, pts = []; for (let i = 0; i < 16; i++) { v += Math.sin(i * 1.3 + seed) * 7 + Math.cos(i * .7 + seed * 2) * 4; pts.push(v); } const mn = Math.min(...pts), mx = Math.max(...pts); const d = pts.map((p, i) => `${(i / 15 * 100).toFixed(1)},${(30 - (p - mn) / (mx - mn || 1) * 26 - 2).toFixed(1)}`).join(' '); return `<svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/><polyline points="0,32 ${d} 100,32" fill="${col}" opacity=".12" stroke="none"/></svg>`; }
-function kpi(l, v, d, bad, seed, col) { return `<div class="kpi glass"><div class="l"><span>${l}</span>${d ? `<span class="d ${bad ? 'bad' : ''}">${d}</span>` : ''}</div><b>${v}</b>${spark(seed, col)}</div>`; }
-function ring(pct, label, col) { const R = 70, C = 2 * Math.PI * R; return `<div class="ring"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="14"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" style="filter:drop-shadow(0 0 8px ${col})"/></svg><div class="c"><div><b>${nf(pct)} %</b><br><span>${label}</span></div></div></div>`; }
-function ficha(a) {
-  const k = risk(a), venc = k.dv < 0, l = liveOf(a);
-  return `<div class="kick">${esc(a.tipo)} · ${esc(ubTxt(a))}</div><div class="ttl">${esc(a.id)} · ${esc(a.n)}</div>${chip(a.e)}
-  ${a.nota ? `<div class="alert ${a.e === 'Crítico' ? 'crit' : a.e === 'Operativo' ? 'okk' : ''}">${esc(a.nota)}</div>` : ''}
-  <div class="sens"><div>${a.s === 'edificio' ? 'Temperatura' : 'Temp. tablero'}<b data-live="${a.id}:t">${nf(l.t, 1)} °C</b></div><div>${a.tipo === 'Luminaria' ? 'Flujo' : 'Carga'}<b data-live="${a.id}:v">${nf(l.v)} %</b></div><div>Potencia<b data-live="${a.id}:k">${nf(l.k, 1)} kW</b></div></div>
-  <dl class="facts">
-    <dt>Condición</dt><dd>${a.q} %<div class="meter"><i style="width:${a.q}%;background:${a.q < 40 ? 'var(--bad)' : a.q < 65 ? 'var(--warn)' : 'var(--ok)'}"></i></div></dd>
-    <dt>Criticidad</dt><dd>${'●'.repeat(a.c)}<span style="opacity:.25">${'●'.repeat(5 - a.c)}</span></dd>
-    <dt>Edad</dt><dd>${a.ed} de ${a.v} años de vida útil</dd>
-    <dt>Identidad NFC</dt><dd>ATL-${esc(a.id)}</dd>
-    <dt>Próxima mantención</dt><dd class="${venc ? 'out' : ''}">${fd(a.p)}${venc ? ` · vencida hace ${-k.dv} días` : ''}</dd>
-    <dt>Mantención anual</dt><dd>${M(a.an*1e6)}</dd>
-    <dt>Riesgo Atlas</dt><dd><b>${k.r}</b> de 100 · <span class="rec ${k.code}">${esc(k.rec)}</span></dd>
-  </dl>
-  <div class="btns"><button class="pill pri" data-go="predice">Ver predicción</button><button class="pill" data-go="actua">Abrir en el teléfono</button></div>`;
-}
-
-/* ================= MIDE ================= */
-function viewMide() {
-  const rows = site(), al = rows.filter((a) => SEV[a.e] >= 2), venc = rows.filter((a) => dias(a.p) < 0), ab = S.ots.filter((o) => o.st !== 'cerrada' && byId(o.a).s === S.site);
-  const a = cur(), ed = S.site === 'edificio', worst = rows.slice().sort((x, y) => risk(y).r - risk(x).r)[0];
-  const salud = Math.round(rows.reduce((s, x) => s + x.q * x.c, 0) / rows.reduce((s, x) => s + x.c, 0));
-  const list = rows.slice().sort((x, y) => risk(y).r - risk(x).r);
-  V.innerHTML = `
-  <section class="hero glass"><div>
-    <span class="badge"><span class="dot" style="background:var(--bad);margin:0"></span>${al.length} activos piden atención</span>
-    <h2>Una semana <em>${al.length > 5 ? 'exigente' : 'decisiva'}</em> para ${ed ? 'la torre' : 'la comuna'}</h2>
-    <p>${esc(worst.id)} encabeza el riesgo: ${esc(worst.nota || worst.n)} ${ed ? 'Gemelo digital de la torre recibida el 6 de noviembre de 2026.' : 'Inventario georreferenciado del espacio público.'}</p>
-    <div class="stats"><div><b data-live="kw:">${nf(S.kw[S.site])} kW</b><span>demanda ahora</span></div><div><b>${rows.length}</b><span>activos en el gemelo</span></div><div><b>${ab.length}</b><span>órdenes abiertas</span></div></div>
-    <div class="btns" style="margin-top:0"><button class="pill pri" data-sel="${worst.id}" data-go="predice">Ver el más urgente</button><button class="pill" data-go="actua">Crear orden de trabajo</button></div>
-  </div>${ring(salud, 'salud del portafolio', salud < 60 ? '#FF9F0A' : '#30D158')}</section>
-  <section class="kpis">
-    ${kpi('Activos inventariados', rows.length, '', false, 1, '#64A8FF')}
-    ${kpi('Con alerta o falla', al.length, `${al.length} hoy`, true, 2, '#FF453A')}
-    ${kpi('Mantenciones vencidas', venc.length, 'revisar', true, 3, '#FF9F0A')}
-    ${kpi('Mantención anual', M(rows.reduce((s, x) => s + x.an, 0) * 1e6), '', false, 4, '#40C8B0')}
-  </section>
-  <section class="grid2">
-    <div class="card glass"><div class="hd"><div><h2>${ed ? 'Torre en 3D' : 'Plano de activos'}</h2><p class="note">${ed ? 'Arrastra para girar · toca un punto para ver el equipo' : 'Toca un activo para ver su ficha'}</p></div>
-      ${ed ? `<label class="switch"><input type="checkbox" id="auto" ${S.auto ? 'checked' : ''}>Giro automático</label>` : `<div class="legend">${Object.keys(EC).map((e) => `<span><i class="dot" style="background:${EC[e]}"></i>${e}</span>`).join('')}</div>`}</div>
-      <div class="fig" id="fig"></div><div class="tip glass" id="tip"></div>
-      <p class="sample">${ed ? 'Modelo esquemático: dos alas por piso, sin plano arquitectónico.' : 'Esquema de referencia sin escala; posiciones de muestra.'}</p></div>
-    <aside class="card glass">${ficha(a)}</aside>
-  </section>
-  <section class="card glass"><div class="hd"><div><h2>Inventario</h2><p class="note">Ordenado por riesgo Atlas · en rojo, mantenciones vencidas</p></div><span class="note">⌘K para buscar</span></div>
-    <div class="scroll"><table><thead><tr><th>Activo</th><th>Descripción</th><th>Tipo</th><th>Estado</th><th class="n">Condición</th><th class="n">Riesgo</th><th>Próx. mantención</th></tr></thead><tbody>
-    ${list.map((x) => { const k = risk(x); return `<tr data-sel="${esc(x.id)}" class="${x.id === a.id ? 'sel' : ''}"><td><b>${esc(x.id)}</b></td><td>${esc(x.n)}</td><td>${esc(x.tipo)}</td><td>${chip(x.e)}</td><td class="n">${x.q} %</td><td class="n"><b>${k.r}</b></td><td class="${k.dv < 0 ? 'out' : ''}">${fd(x.p)}</td></tr>`; }).join('')}
-    </tbody></table></div></section>`;
-  const au = document.getElementById('auto'); if (au) au.addEventListener('change', () => { S.auto = au.checked; });
-  ed ? tower(document.getElementById('fig')) : mapa(document.getElementById('fig'));
-}
-
-/* ---- torre 3D ---- */
-function tower(el) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Torre Santa Rosa 76 en 3D'); el.append(svg);
-  const tip = document.getElementById('tip'); let drag = null, last = performance.now(), hover = null;
-  const niveles = Array.from(new Set(REC.map((r) => r.nivel))).sort((a, b) => a - b), i0 = niveles.indexOf(1), FH = 3.4, step = 4.6;
-  const zOf = (n) => (niveles.indexOf(n) - i0) * step;
-  svg.addEventListener('pointerdown', (e) => { drag = {x:e.clientX, th:S.theta, moved:false, t:e.target}; try { svg.setPointerCapture(e.pointerId); } catch (_) {} });
-  svg.addEventListener('pointermove', (e) => {
-    if (drag) { const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; if (drag.moved) S.theta = drag.th + dx * 0.009; return; }
-    const n = e.target.closest && e.target.closest('[data-a]'); hover = n ? n.dataset.a : null;
-    if (!hover) { tip.style.opacity = 0; return; }
-    const a = byId(hover), bx = el.parentElement.getBoundingClientRect();
-    tip.innerHTML = `<div class="kick">${nivelTxt(a.lv)}</div><b>${esc(a.id)}</b> ${esc(a.n)}<div>${esc(a.e)} · riesgo ${risk(a).r}</div>`;
-    tip.style.left = Math.min(bx.width - 220, e.clientX - bx.left + 14) + 'px'; tip.style.top = (e.clientY - bx.top + 14) + 'px'; tip.style.opacity = 1;
-  });
-  svg.addEventListener('pointerup', () => { const d = drag; drag = null; if (!d || d.moved) return; const n = d.t.closest && (d.t.closest('[data-a]') || d.t.closest('[data-r]')); if (!n) return; let id = n.dataset.a; if (!id) { const inR = site().filter((a) => a.ub === n.dataset.r).sort((x, y) => risk(y).r - risk(x).r); if (inR[0]) id = inR[0].id; } if (id) { S.sel.edificio = id; render(); } });
-  svg.addEventListener('pointerleave', () => { tip.style.opacity = 0; hover = null; });
-  const frame = (now) => { if (!svg.isConnected) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; if (S.auto && !drag && !hover) S.theta += dt * 0.15; draw(now / 1000); raf = requestAnimationFrame(frame); };
-  function draw(t) {
-    const W = el.clientWidth, H = el.clientHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const ct = Math.cos(S.theta), st = Math.sin(S.theta), sp = 0.55, cp = 0.835, cx = 30, cy = 12;
-    const zTop = zOf(niveles[niveles.length - 1]) + FH, zBot = zOf(niveles[0]), zMid = (zTop + zBot) / 2, R = 30;
-    const s = Math.min(W / (2 * R + 8), H / (2 * R * sp + (zTop - zBot) * cp + 14));
-    const P = (x, y, z) => { const dx = x - cx, dy = y - cy, xr = dx * ct - dy * st, yr = dx * st + dy * ct; return [W/2 + xr*s, H/2 + (yr*sp - (z - zMid)*cp)*s, yr*cp + z*sp]; };
-    const path = (pts) => 'M' + pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L') + 'Z';
-    const sel = cur(), selLv = (n) => n === sel.lv || (sel.d0 != null && n >= sel.d0 && n <= sel.d1);
-    let out = `<defs><radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#40C8B0" stop-opacity=".35"/><stop offset="1" stop-color="#40C8B0" stop-opacity="0"/></radialGradient></defs>`;
-    const gz = zOf(1) - 0.05, g = [[-14,-12],[74,-12],[74,36],[-14,36]].map((p) => P(p[0], p[1], gz));
-    out += `<path d="${path(g)}" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.14)"/>`;
-    for (let gx = -6; gx < 74; gx += 10) { const a1 = P(gx, -12, gz), a2 = P(gx, 36, gz); out += `<line x1="${a1[0]}" y1="${a1[1]}" x2="${a2[0]}" y2="${a2[1]}" stroke="rgba(255,255,255,.06)"/>`; }
-    niveles.forEach((n) => {
-      const z0 = zOf(n), lvl = REC.filter((r) => r.nivel === n), on = selLv(n), faces = [];
-      lvl.forEach((r) => {
-        const worst = site().filter((x) => x.ub === r.id).sort((x, y) => SEV[y.e] - SEV[x.e])[0];
-        const est = worst && SEV[worst.e] > SEV[r.estado] ? worst.e : r.estado, hot = est !== 'Operativo';
-        const col = hot ? EC[est] : '#9fd8ff', op = hot ? (on ? .78 : .5) : (on ? .22 : .1);
-        const z1 = z0 + r.h, x = r.x, y = r.y, w = r.w, d = r.d;
-        [[[0,-1],[x,y],[x+w,y]],[[1,0],[x+w,y],[x+w,y+d]],[[0,1],[x+w,y+d],[x,y+d]],[[-1,0],[x,y+d],[x,y]]].forEach((f) => {
-          if (f[0][0]*st + f[0][1]*ct <= 0) return;
-          const pts = [P(f[1][0],f[1][1],z0),P(f[2][0],f[2][1],z0),P(f[2][0],f[2][1],z1),P(f[1][0],f[1][1],z1)];
-          const lit = 0.6 + 0.4 * (f[0][0]*-0.55 + f[0][1]*0.83);
-          faces.push({dep:(pts[0][2]+pts[2][2])/2, s:`<path data-r="${r.id}" d="${path(pts)}" fill="${col}" fill-opacity="${(op * (0.7 + lit * 0.4)).toFixed(2)}" stroke="rgba(255,255,255,${on ? .35 : .16})" stroke-width=".7"/>`});
-        });
-        faces.push({dep:1e6, s:`<path data-r="${r.id}" d="${path([P(x,y,z1),P(x+w,y,z1),P(x+w,y+d,z1),P(x,y+d,z1)])}" fill="${col}" fill-opacity="${(op * 1.25).toFixed(2)}" stroke="rgba(255,255,255,${on ? .45 : .2})" stroke-width=".7"/>`});
-      });
-      faces.sort((p, q) => p.dep - q.dep).forEach((f) => { out += f.s; });
-    });
-    if (sel.d0 != null) { const p0 = P(sel.px, sel.py, zOf(sel.d0)), p1 = P(sel.px, sel.py, zOf(sel.d1) + FH); out += `<line x1="${p0[0]}" y1="${p0[1]}" x2="${p1[0]}" y2="${p1[1]}" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>`; }
-    const pulse = (Math.sin(t * 4) + 1) / 2;
-    site().slice().sort((x, y) => (x.id === sel.id) - (y.id === sel.id)).forEach((a) => {
-      const p = P(a.px, a.py, zOf(a.lv) + FH * 0.6), on = a.id === sel.id, rr = on ? 7 : 4.5;
-      if (on || a.e === 'Crítico') out += `<circle cx="${p[0]}" cy="${p[1]}" r="${(rr + pulse * 10).toFixed(1)}" fill="${EC[a.e]}" opacity="${(0.45 * (1 - pulse)).toFixed(2)}" pointer-events="none"/>`;
-      out += `<circle data-a="${a.id}" cx="${p[0]}" cy="${p[1]}" r="${rr}" fill="${EC[a.e]}" stroke="${on ? '#fff' : 'rgba(10,18,32,.8)'}" stroke-width="${on ? 2.5 : 1.5}" style="cursor:pointer;filter:drop-shadow(0 0 4px ${EC[a.e]})"/>`;
-      if (on) out += `<text class="lbl" x="${p[0]}" y="${p[1] - 13}" text-anchor="middle">${esc(a.id)}</text>`;
-    });
-    const nl = P(70, 30, gz); out += `<text class="lbl" x="${nl[0]}" y="${nl[1]}" text-anchor="middle">N</text>`;
-    svg.innerHTML = out;
-  }
-  raf = requestAnimationFrame(frame);
-}
-
-/* ---- plano comunal ---- */
-function mapa(el) {
-  const sel = cur();
-  const roads = [['M30,250 C300,236 600,214 970,186','Av. Providencia',120,236],['M30,292 C300,280 560,262 720,250','11 de Septiembre',120,282],['M30,470 C400,456 700,442 970,428','Av. Bilbao',120,458],['M30,172 C300,160 640,130 970,96','Av. Andrés Bello',700,126],['M260,120 L262,600','Manuel Montt',268,612],['M430,110 L432,600','Pedro de Valdivia',438,612],['M560,100 L562,600','Los Leones',568,612],['M650,96 L652,600','Ricardo Lyon',658,612],['M890,70 L892,600','Tobalaba',898,612]];
-  const pts = site().map((a) => { const on = a.id === sel.id; return `${on || a.e === 'Crítico' ? `<circle class="pulse" cx="${a.mx}" cy="${a.my}" r="7" fill="${EC[a.e]}"/>` : ''}<circle data-sel="${a.id}" cx="${a.mx}" cy="${a.my}" r="${on ? 10 : 7.5}" fill="${EC[a.e]}" stroke="${on ? '#fff' : 'rgba(10,18,32,.9)'}" stroke-width="${on ? 3 : 2}" style="cursor:pointer;filter:drop-shadow(0 0 6px ${EC[a.e]})"><title>${esc(a.id + ' · ' + a.n)}</title></circle>${on ? `<text class="lbl" x="${a.mx}" y="${a.my - 17}" text-anchor="middle">${esc(a.id)}</text>` : ''}`; }).join('');
-  el.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plano esquemático de Providencia con activos">
-    <rect width="1000" height="620" rx="16" fill="rgba(0,0,0,.18)"/>
-    <path d="M20,140 C200,120 520,96 990,40 L990,70 C520,128 200,152 20,168Z" fill="#64A8FF" opacity=".28"/><text class="mlbl" x="40" y="126" font-style="italic">Río Mapocho</text>
-    <path d="M40,172 C200,164 330,156 440,150 L440,190 C330,196 200,204 40,210Z" fill="#30D158" opacity=".12"/><text class="mlbl" x="70" y="196">Parque Balmaceda</text>
-    <path d="M45,300 L95,300 L95,600 L45,600Z" fill="#30D158" opacity=".12"/><text class="mlbl" x="104" y="380">Parque Bustamante</text>
-    <rect x="270" y="495" width="110" height="80" rx="10" fill="#30D158" opacity=".12"/><text class="mlbl" x="388" y="560">Parque Inés de Suárez</text>
-    <path d="M640,60 L820,44 L820,100 L640,112Z" fill="#30D158" opacity=".12"/><text class="mlbl" x="650" y="40">Parque de las Esculturas</text>
-    ${roads.map((r) => `<path d="${r[0]}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8" stroke-linecap="round"/><path d="${r[0]}" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="2" stroke-linecap="round"/>`).join('')}
-    ${roads.map((r) => `<text class="mlbl" x="${r[2]}" y="${r[3]}">${r[1]}</text>`).join('')}
-    ${pts}<text class="lbl" x="960" y="30" text-anchor="middle">N ↑</text></svg>`;
-}
-
-/* ================= PREDICE ================= */
-function proyeccion(rows) {
-  const red = S.red / 100, base = [], atl = [], sub = SITE[S.site].sub * 12 * USD, impl = SITE[S.site].impl * USD, ed = S.site === 'edificio';
-  for (let y = 0; y < 5; y++) { const g = Math.pow(1.06, y), m = rows.reduce((s, a) => s + a.an * 1e6, 0) * Math.pow(1.03, y), fall = rows.reduce((s, a) => s + Math.min(0.95, risk(a).pa) * a.fa * 1e6, 0) * g; base.push(m + fall); atl.push(m * 1.05 + fall * (1 - red) + (ed ? sub + (y === 0 ? impl : 0) : 0)); }
-  return {base, atl};
-}
-function viewPredice() {
-  const rows = site().map((a) => ({a, k:risk(a)})).sort((x, y) => y.k.r - x.k.r);
-  const tot = rows.reduce((s, x) => s + x.k.r, 0), top = rows.slice(0, 5), share = top.reduce((s, x) => s + x.k.r, 0) / tot;
-  const urg = rows.filter((x) => x.k.code === 'A' || x.k.code === 'R');
-  const cInt = urg.reduce((s, x) => s + (x.k.code === 'R' ? x.a.rz : x.a.rep) * 1e6, 0), cEsp = urg.reduce((s, x) => s + x.k.esp, 0);
-  const a = cur(), k = risk(a), pr = proyeccion(site()), ed = S.site === 'edificio';
-  const sb = pr.base.reduce((s, v) => s + v, 0), sa = pr.atl.reduce((s, v) => s + v, 0), ah = sb - sa, pct = ah / sb;
-  const opts = [['No actuar', k.esp, 'costo esperado 90 días'], ['Reparar', a.rep * 1e6, 'intervención hoy'], ['Reemplazar', a.rz * 1e6, 'activo nuevo']];
-  const win = k.code === 'R' ? 2 : (k.code === 'A' || k.code === 'P') ? 1 : 0;
-  V.innerHTML = `
-  <section class="hero glass"><div><span class="badge">Motor de riesgo explicable · versión MVP</span>
-    <h2>${top.length} activos concentran el <em>${nf(share * 100)} %</em> del riesgo</h2>
-    <p>${urg.length} activos requieren acción ahora. Intervenirlos cuesta ${M(cInt)}; dejarlos fallar tiene un costo esperado de ${M(cEsp)} en los próximos 90 días.</p>
-    <div class="stats"><div><b>${M(cInt)}</b><span>intervenir hoy</span></div><div><b>${M(cEsp)}</b><span>costo esperado de esperar</span></div><div><b>${nf(pct * 100)} %</b><span>menos gasto a 5 años</span></div></div></div>
-    ${ring(share * 100, 'riesgo en 5 activos', '#F28C4E')}</section>
-  <section class="grid2">
-    <div class="card glass"><h2>Ranking de riesgo · ${esc(SITE[S.site].corto)}</h2><p class="note">Riesgo = probabilidad de falla en 90 días × criticidad</p>
-      <div style="margin-top:10px">${rows.map(({a:x, k:q}) => `<div class="rk ${x.id === a.id ? 'sel' : ''}" data-sel="${esc(x.id)}"><span class="n">${q.r}</span><span><b>${esc(x.id)}</b> <span style="color:var(--mut)">${esc(x.n)}</span></span><span class="meter" style="margin:0"><i style="width:${q.r}%;background:${q.r >= 40 ? 'linear-gradient(90deg,#FF9F0A,#FF453A)' : q.r >= 30 ? '#FF9F0A' : '#40C8B0'}"></i></span><span class="rec ${q.code}">${esc(q.rec)}</span></div>`).join('')}</div></div>
-    <aside class="card glass"><div class="kick">Por qué · ${esc(a.tipo)}</div><div class="ttl">${esc(a.id)} · ${esc(a.n)}</div>${chip(a.e)}
-      <div style="display:flex;gap:22px;align-items:end;margin:14px 0 6px"><div><div class="big">${k.r}</div><div class="kick">riesgo de 100</div></div><div><div class="big" style="font-size:30px">${nf(k.p * 100)} %</div><div class="kick">falla en 90 días</div></div></div>
-      <p class="note" style="margin:12px 0 8px">Qué explica la probabilidad, en puntos</p>
-      <div class="bars">${k.parts.map(([lab, v]) => `<div class="bar"><span>${lab}</span><span class="t"><i style="width:${(v / 0.4 * 100).toFixed(0)}%;background:linear-gradient(90deg,#64A8FF,#40C8B0)"></i></span><span class="v">${nf(v * 100)}</span></div>`).join('')}</div>
-      <div class="alert ${k.code === 'R' || k.code === 'A' ? 'crit' : ''}"><b>Atlas recomienda: ${esc(k.rec)}.</b> ${esc(explain(a, k))}</div>
-      <div class="cmp">${opts.map((o, i) => `<div class="${i === win ? 'win' : ''}">${o[0]}<b>${M(o[1])}</b>${o[2]}</div>`).join('')}</div>
-      <p class="sample">Atlas recomienda y explica; decide el administrador.</p>
-      <div class="btns"><button class="pill pri" data-go="actua">Crear orden de trabajo</button></div></aside>
-  </section>
-  <section class="card glass"><div class="hd"><div><h2>Gasto a 5 años: reactivo frente a predictivo</h2><p class="note">Mantención más costo esperado de fallas, con envejecimiento de 6 % anual${ed ? '; incluye implementación y suscripción de Atlas' : ''}</p></div>
-    <div><p class="note" style="margin:0 0 6px">Fallas evitadas con mantención predictiva</p>${seg('red', [['10','10 %'],['20','20 %'],['30','30 %'],['40','40 %']], String(S.red))}</div></div>
-    <div class="grid2b" style="margin-top:12px"><div class="fig" id="proj" style="min-height:280px"></div>
-    <div><div class="kpis">${kpi('Reactivo, 5 años', M(sb), '', false, 7, '#FF453A')}${kpi('Con Atlas, 5 años', M(sa), `−${nf(pct * 100)} %`, false, 8, '#30D158')}${kpi('Ahorro', M(Math.max(0, ah)), '', false, 9, '#40C8B0')}${kpi('Ingreso Atlas (2 %)', M(Math.max(0, ah) * 0.02), '', false, 10, '#F28C4E')}</div>
-    ${ed ? `<p class="note" style="margin-top:12px">Suscripción referencial de USD 490 al mes e implementación de USD 12.000, a $950 por dólar (supuesto).</p>` : `<p class="note" style="margin-top:12px">Con el gasto anual de mantención de Providencia (${M(SITE.comuna.gasto)}, Cuenta Pública 2025), el supuesto conservador del pitch (10 %) libera <b style="color:var(--ink)">${M(SITE.comuna.gasto * 0.1)} al año</b>; la muestra sugiere hasta ${nf(pct * 100)} %, antes del costo de la suscripción.</p>`}
-    <p class="sample">Escenario ilustrativo con datos de muestra.</p></div></div></section>`;
-  chart(document.getElementById('proj'), pr);
-}
-function chart(el, pr) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.append(svg);
-  const draw = () => {
-    const W = el.clientWidth, H = el.clientHeight, m = {l:66, r:14, t:16, b:30}, yr = new Date().getFullYear() + 1;
-    const mx = Math.max(...pr.base, ...pr.atl) * 1.1, x = (i) => m.l + i * (W - m.l - m.r) / 4, y = (v) => H - m.b - v / mx * (H - m.t - m.b);
-    const ln = (arr) => arr.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('');
-    let s = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30D158" stop-opacity=".35"/><stop offset="1" stop-color="#30D158" stop-opacity="0"/></linearGradient></defs>`;
-    [0, .25, .5, .75, 1].forEach((f) => { const v = mx / 1.1 * f; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/><text class="mlbl" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${M(v)}</text>`; });
-    pr.base.forEach((_, i) => { s += `<text class="mlbl" x="${x(i)}" y="${H - 8}" text-anchor="middle">${yr + i}</text>`; });
-    s += `<path d="${ln(pr.atl)} L${x(4)},${y(0)} L${x(0)},${y(0)}Z" fill="url(#ga)"/>`;
-    s += `<path d="${ln(pr.base)}" fill="none" stroke="#FF453A" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/><path d="${ln(pr.atl)}" fill="none" stroke="#30D158" stroke-width="3" stroke-linecap="round"/>`;
-    s += `<text class="lbl" x="${x(4) - 4}" y="${y(pr.base[4]) - 10}" text-anchor="end" style="fill:#ff8a80">Reactivo</text><text class="lbl" x="${x(4) - 4}" y="${y(pr.atl[4]) + 22}" text-anchor="end" style="fill:#7ee89a">Con Atlas</text>`;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
-  };
-  const ro = new ResizeObserver(draw); ro.observe(el);
-}
-
-/* ================= ACTÚA ================= */
-function viewActua() {
-  const ots = S.ots.filter((o) => byId(o.a).s === S.site);
-  const col = (st, t) => { const L = ots.filter((o) => o.st === st); return `<div class="col"><h3><span>${t}</span><span>${L.length}</span></h3>${L.map((o) => { const a = byId(o.a); return `<div class="ot"><b>${esc(o.id)} · ${esc(o.a)}</b>${chip(a.e)}<div style="margin-top:6px">${esc(o.tipo)} · ${esc(o.tec)}</div>${o.costo ? `<div>Costo real ${M(o.costo)}${o.ah ? ` · ahorro ${M(o.ah)}` : ''}</div>` : ''}${o.st === 'validacion' ? `<button class="pill pri sm" data-val="${esc(o.id)}">Validar y cerrar</button>` : ''}${o.st === 'abierta' ? `<button class="pill sm" data-open="${esc(o.id)}">Abrir en el teléfono</button>` : ''}</div>`; }).join('') || '<p class="note">Sin órdenes.</p>'}</div>`; };
-  const ah = ots.filter((o) => o.st === 'cerrada').reduce((s, o) => s + (o.ah || 0), 0);
-  V.innerHTML = `
-  <section class="grid2" style="grid-template-columns:minmax(19rem,25rem) minmax(0,1fr)">
-    <div id="phone"></div>
-    <div style="display:flex;flex-direction:column;gap:18px">
-      <div class="hero glass" style="grid-template-columns:1fr"><div><span class="badge">Mide · Predice · <b>Actúa</b></span><h2>Del sticker NFC a la <em>orden cerrada</em></h2><p>El técnico acerca el teléfono al activo, ve la recomendación de Atlas y ejecuta la orden con evidencia. El supervisor valida, el activo vuelve a operativo y el ahorro queda documentado.</p></div></div>
-      <div class="kpis">${kpi('Ahorro documentado', M(ah), '', false, 11, '#30D158')}${kpi('Ingreso Atlas, 2 %', M(ah * 0.02), '', false, 12, '#F28C4E')}${kpi('Órdenes cerradas', ots.filter((o) => o.st === 'cerrada').length, '', false, 13, '#64A8FF')}</div>
-      <div class="card glass"><h2>Órdenes de trabajo · ${esc(SITE[S.site].corto)}</h2><p class="note">Técnico, supervisor y contratista ven la misma orden, cada uno con su rol</p>
-      <div class="board" style="margin-top:12px">${col('abierta', 'Abiertas')}${col('validacion', 'En validación')}${col('cerrada', 'Cerradas')}</div></div>
-    </div>
-  </section>`;
-  V.querySelectorAll('[data-val]').forEach((b) => b.addEventListener('click', () => cerrar(b.dataset.val)));
-  V.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { const o = S.ots.find((x) => x.id === b.dataset.open); S.T = {screen:'ot', id:o.a, draft:nuevoDraft(byId(o.a), o)}; drawPhone(); }));
-  drawPhone();
-}
-function nuevoDraft(a, o) {
-  const k = risk(a), tipo = o ? o.tipo : (k.code === 'R' ? 'Reemplazo' : k.code === 'A' ? 'Correctiva' : 'Preventiva');
-  return {ot:o ? o.id : 'OT-' + (++S.seq), tipo, tec:o ? o.tec : TEC[a.tipo === 'Luminaria' || a.tipo === 'Eléctrico' ? 0 : a.tipo === 'Clima' ? 2 : 1], chk:[false, false, false], foto:null, hh:tipo === 'Reemplazo' ? 8 : 5, mat:Math.round((tipo === 'Reemplazo' ? a.rz : a.rep * 0.6) * 1e6 / 1000) * 1000, esp:tipo === 'Reemplazo' ? k.pa * a.fa * 1e6 : k.esp};
-}
-const CHK = {Correctiva:['Aislar y bloquear el equipo','Reparar o cambiar la pieza dañada','Probar en operación normal'], Preventiva:['Inspección visual y limpieza','Lubricación y ajustes','Medición y registro de parámetros'], Reemplazo:['Retiro del equipo antiguo','Instalación del equipo nuevo','Puesta en marcha y prueba']};
-function drawPhone() {
-  const el = document.getElementById('phone'); if (!el) return;
-  const T = S.T, a = T.id ? byId(T.id) : null, now = new Date();
-  let body = '', title = 'Escanear';
-  if (T.screen === 'scan' || !a) {
-    const near = site().slice().sort((x, y) => risk(y).r - risk(x).r).slice(0, 4);
-    body = `<p class="note" style="margin:0">Acerca el teléfono al sticker NFC o escanea el QR del activo</p><div class="nfc"><span></span><span></span><span></span><i>NFC</i></div>
-    <button class="pill pri pbtn" data-ph="leer">Simular lectura de ${esc(cur().id)}</button>
-    <p class="note" style="margin:6px 0 0">Mayor riesgo cerca de ti</p>${near.map((x) => `<button class="pick" data-ph="pick" data-id="${esc(x.id)}"><span><b>${esc(x.id)}</b><br><span class="note">${esc(x.n)}</span></span>${chip(x.e)}</button>`).join('')}`;
-  } else if (T.screen === 'ficha') {
-    const k = risk(a); title = a.id;
-    body = `<div class="pcard"><div class="kick">ATL-${esc(a.id)} · leído ${pad(now.getHours())}:${pad(now.getMinutes())}</div><div class="ttl" style="font-size:18px">${esc(a.n)}</div>${chip(a.e)}
-    ${a.nota ? `<div class="alert ${a.e === 'Crítico' ? 'crit' : a.e === 'Operativo' ? 'okk' : ''}">${esc(a.nota)}</div>` : ''}
-    <dl class="facts" style="font-size:13.5px"><dt>Ubicación</dt><dd>${esc(ubTxt(a))}</dd><dt>Condición</dt><dd>${a.q} %</dd><dt>Última mantención</dt><dd>${fd(a.u)}</dd><dt>Riesgo</dt><dd><b>${k.r}</b> · ${nf(k.p * 100)} % en 90 días</dd></dl></div>
-    <div class="pcard"><b>Atlas recomienda: ${esc(k.rec)}</b><p class="note" style="margin:4px 0 0">${esc(explain(a, k))}</p></div>
-    <button class="pill pri pbtn" data-ph="crear">Crear orden de trabajo</button><button class="pill pbtn" data-ph="scan">Leer otro activo</button>`;
-  } else if (T.screen === 'ot') {
-    const d = T.draft, tot = d.hh * TARIFA_HH + d.mat, ok = d.chk.every(Boolean); title = d.ot;
-    body = `<div class="kick">${esc(a.id)} · ${esc(a.n)}</div><div class="form">
-      <label>Tipo de orden<select data-f="tipo">${['Correctiva','Preventiva','Reemplazo'].map((t) => `<option ${t === d.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>Responsable<select data-f="tec">${TEC.map((t) => `<option ${t === d.tec ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-      <div class="pcard" style="padding:4px 12px">${CHK[d.tipo].map((c, i) => `<label class="chk"><input type="checkbox" data-c="${i}" ${d.chk[i] ? 'checked' : ''}>${c}</label>`).join('')}</div>
-      <label class="pill" style="justify-content:center;flex-direction:row;color:var(--ink)">${d.foto ? 'Cambiar foto de evidencia' : 'Tomar o subir foto de evidencia'}<input type="file" accept="image/*" data-f="foto" style="position:absolute;width:1px;height:1px;opacity:0"></label>${d.foto ? `<img class="ev" src="${d.foto}" alt="Evidencia de la intervención">` : ''}
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Horas<input type="number" min="0" step="0.5" value="${d.hh}" data-f="hh"></label><label>Materiales, $<input type="number" min="0" step="1000" value="${d.mat}" data-f="mat"></label></div>
-      <div style="display:flex;justify-content:space-between"><span class="note" style="margin:0">Costo total</span><b>${M(tot)}</b></div>
-      <button class="pill pri pbtn" data-ph="enviar" ${ok ? '' : 'disabled'}>Cerrar y enviar a validación</button>${ok ? '' : '<p class="note" style="margin:0;text-align:center">Marca las tres tareas para cerrar</p>'}</div>`;
-  } else if (T.screen === 'done') {
-    title = 'Listo';
-    body = `<div style="text-align:center;padding-top:40px"><div style="width:84px;height:84px;border-radius:50%;background:rgba(48,209,88,.2);display:grid;place-items:center;margin:0 auto 14px;font-size:40px;color:var(--ok)">✓</div><b style="font-size:19px">${esc(T.msg)}</b><p class="note">El supervisor recibe la orden. Al validarla, el activo vuelve a operativo y el ahorro queda documentado.</p></div><button class="pill pbtn" data-ph="scan">Leer otro activo</button>`;
-  }
-  el.innerHTML = `<div class="phone"><div class="screen"><div class="island"></div><div class="sbar"><span>${pad(now.getHours())}:${pad(now.getMinutes())}</span><span>5G ▮▮▮</span></div><div class="pbar"><b>${esc(title)}</b><span class="av" style="background:${SITE[S.site].col};width:30px;height:30px">${SITE[S.site].corto.slice(0,2).toUpperCase()}</span></div><div class="pbody">${body}</div></div></div>`;
-  el.querySelectorAll('[data-ph]').forEach((b) => b.addEventListener('click', () => {
-    const act = b.dataset.ph;
-    if (act === 'leer') { S.T = {screen:'ficha', id:cur().id}; toast(`NFC leído: ATL-${cur().id}`); }
-    if (act === 'pick') { S.sel[S.site] = b.dataset.id; S.T = {screen:'ficha', id:b.dataset.id}; toast(`NFC leído: ATL-${b.dataset.id}`); }
-    if (act === 'scan') S.T = {screen:'scan'};
-    if (act === 'crear') { const o = S.ots.find((x) => x.a === a.id && x.st === 'abierta'); S.T = {screen:'ot', id:a.id, draft:nuevoDraft(a, o)}; }
-    if (act === 'enviar') { enviar(a); return; }
-    drawPhone();
-  }));
-  el.querySelectorAll('[data-c]').forEach((c) => c.addEventListener('change', () => { S.T.draft.chk[+c.dataset.c] = c.checked; drawPhone(); }));
-  el.querySelectorAll('[data-f]').forEach((f) => f.addEventListener('change', () => {
-    const d = S.T.draft, k = f.dataset.f;
-    if (k === 'foto') { const file = f.files && f.files[0]; if (file) { d.foto = URL.createObjectURL(file); toast('Foto de evidencia adjunta'); } }
-    else if (k === 'hh' || k === 'mat') d[k] = Math.max(0, +f.value || 0);
-    else { d[k] = f.value; if (k === 'tipo') { d.chk = [false, false, false]; d.mat = Math.round((f.value === 'Reemplazo' ? a.rz : a.rep * 0.6) * 1e6 / 1000) * 1000; d.hh = f.value === 'Reemplazo' ? 8 : 5; } }
-    drawPhone();
-  }));
-}
-function enviar(a) {
-  const d = S.T.draft, tot = d.hh * TARIFA_HH + d.mat; let o = S.ots.find((x) => x.id === d.ot);
-  if (!o) { o = {id:d.ot, a:a.id}; S.ots.push(o); }
-  Object.assign(o, {tipo:d.tipo, tec:d.tec, st:'validacion', costo:tot, esp:d.esp});
-  S.T = {screen:'done', id:a.id, msg:`${d.ot} enviada a validación`}; logIt(`${d.ot} enviada a validación por ${d.tec.split(' · ')[0]}`); toast(`${d.ot} enviada a validación`);
-  if (S.tab === 'actua' && !document.body.classList.contains('solo')) render(); else drawPhone();
-}
-function cerrar(id) {
-  const o = S.ots.find((x) => x.id === id), a = byId(o.a);
-  o.st = 'cerrada'; o.ah = Math.max(0, (o.esp || 0) - o.costo);
-  a.e = 'Operativo'; a.q = o.tipo === 'Reemplazo' ? 100 : Math.max(a.q, 85); if (o.tipo === 'Reemplazo') { a.ed = 0; a.f = 0; }
-  a.u = ds(today()); const nx = today(); nx.setMonth(nx.getMonth() + 6); a.p = ds(nx); a.nota = `Orden ${o.id} cerrada el ${fd(a.u)}.`;
-  logIt(`${o.id} validada: ${a.id} vuelve a operativo`); toast(`${o.id} cerrada · ahorro documentado ${M(o.ah)}`); render();
-}
-
-/* ================= ESG ================= */
-const FE = 0.2017;
-function viewEsg() {
-  const rows = site().filter((a) => a.kwh > 0), ed = S.site === 'edificio';
-  const hit = (a) => (ed && (a.id === 'UMA-2' || a.id === 'CH-1')) || (!ed && (a.sodio || a.id === 'BC-02'));
-  const fOf = (a) => ed ? 0.75 : (a.id === 'BC-02' ? 0.8 : 0.55);
-  const sim = (a) => S.esgSim && hit(a) ? fOf(a) : 1;
-  const kwh = rows.reduce((s, a) => s + a.kwh, 0), kwh2 = rows.reduce((s, a) => s + a.kwh * sim(a), 0), kwhM = rows.reduce((s, a) => s + a.kwh * (hit(a) ? fOf(a) : 1), 0);
-  const t = kwh / 1000 * FE, t2 = kwh2 / 1000 * FE, tM = (kwh - kwhM) / 1000 * FE;
-  const tops = rows.slice().sort((x, y) => y.kwh - x.kwh).slice(0, 8), mx = tops[0].kwh;
-  const repTxt = `REPORTE ESG · ${SITE[S.site].nom}\nGenerado por Atlas el ${fd(ds(today()))}\n\n1. Consumo eléctrico de activos inventariados: ${nf(kwh)} kWh/año.\n2. Emisiones de alcance 2: ${nf(t, 1)} tCO2e/año (factor SEN 2024: 0,2017 tCO2e/MWh).\n3. Activos con mayor consumo: ${tops.slice(0, 3).map((a) => a.id).join(', ')}.\n4. Medida evaluada: ${ed ? 'reemplazo de UMA-2 y modernización de CH-1 (−25 % de consumo, supuesto)' : 'recambio de luminarias de sodio a LED (−45 %, dentro del rango de 40 % a 90 % informado por el Ministerio de Energía) y programación horaria de la bomba de calor BC-02 (−20 %, supuesto)'}.\n5. Reducción estimada: ${nf(tM, 1)} tCO2e/año.\n6. Trazabilidad: cada cifra se vincula al activo, su orden de trabajo y su medición.\n\nDatos de muestra del MVP.`;
-  V.innerHTML = `
-  <section class="hero glass"><div><span class="badge">Módulo transversal ESG</span>
-    <h2>${ed ? 'Dos equipos de clima' : 'La bomba de calor y el sodio'} pesan en la <em>huella</em></h2>
-    <p>Atlas convierte el consumo de cada activo en emisiones de alcance 2 con el factor oficial del sistema eléctrico y genera el reporte que piden directorios, fondos y bonos verdes.</p>
-    <div class="stats"><div><b>${nf(kwh2 / 1000)} MWh</b><span>consumo anual</span></div><div><b>${nf(t2, 1)} t</b><span>CO₂e alcance 2</span></div><div><b style="color:var(--ok)">${nf(t - t2, 1)} t</b><span>evitadas con la medida</span></div></div>
-    <label class="switch"><input type="checkbox" id="sim" ${S.esgSim ? 'checked' : ''}>${ed ? 'Aplicar reemplazo de UMA-2 y CH-1' : 'Aplicar LED y programación de BC-02'}</label></div>
-    ${ring(S.esgSim ? (t - t2) / t * 100 : 0, 'de reducción', '#30D158')}</section>
-  <section class="grid2b">
-    <div class="card glass"><h2>Consumo por activo, kWh al año</h2><p class="note">${S.esgSim ? 'Con la medida aplicada · en naranja, los activos intervenidos' : 'Situación actual'}</p>
-      <div class="bars" style="margin-top:14px">${tops.map((a) => `<div class="bar" data-sel="${esc(a.id)}" style="cursor:pointer"><span><b>${esc(a.id)}</b> <span style="color:var(--mut)">${esc(a.tipo)}</span></span><span class="t"><i style="width:${(a.kwh * sim(a) / mx * 100).toFixed(1)}%;background:${sim(a) < 1 ? 'linear-gradient(90deg,#F28C4E,#FFC79E)' : 'linear-gradient(90deg,#0E5E52,#40C8B0)'}"></i></span><span class="v">${nf(a.kwh * sim(a))}</span></div>`).join('')}</div>
-      <p class="sample">${ed ? 'Reducción de 25 % por reemplazo de equipos de clima: supuesto del MVP.' : 'LED: −45 %, dentro del rango de 40 % a 90 % que informa el Ministerio de Energía. BC-02: −20 % por programación horaria, supuesto del MVP.'}</p></div>
-    <div class="card glass"><div class="hd"><div><h2>Reporte automático</h2><p class="note">Para el directorio, Contraloría o un fondo verde</p></div><button class="pill sm" id="cp">Copiar</button></div><div class="rep">${esc(repTxt)}</div></div>
-  </section>`;
-  document.getElementById('sim').addEventListener('change', (e) => { S.esgSim = e.target.checked; toast(S.esgSim ? 'Medida aplicada al escenario' : 'Escenario actual'); setTimeout(viewEsg, 260); });
-  document.getElementById('cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(repTxt); toast('Reporte copiado'); } catch (_) { toast('Selecciona el texto y cópialo', false); } });
-}
-
-route();
-}
-</script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/echarts.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
