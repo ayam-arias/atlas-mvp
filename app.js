@@ -6,16 +6,23 @@ const TARIFA_HH = 25000, USD = 950, FE = 0.2017;
 const TOWER = {lat:-33.44470, lon:-70.64511};
 const PROV = {lat:-33.4290, lon:-70.6110};
 const STYLE = 'https://tiles.openfreemap.org/styles/dark';
+const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+const SAT_STYLE = {version:8, glyphs:GLYPHS, sources:{sat:{type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:19, attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'}, openmaptiles:{type:'vector', url:'https://tiles.openfreemap.org/planet'}},
+  layers:[{id:'bg', type:'background', paint:{'background-color':'#0a1220'}}, {id:'sat', type:'raster', source:'sat'}, {id:'roads-lbl', type:'symbol', source:'openmaptiles', 'source-layer':'transportation_name', minzoom:14, layout:{'text-field':['get', 'name'], 'text-font':['Noto Sans Regular'], 'text-size':11, 'symbol-placement':'line'}, paint:{'text-color':'#ffffff', 'text-halo-color':'rgba(0,0,0,.8)', 'text-halo-width':1.5}}]};
+const OSM_STYLE = {version:8, glyphs:GLYPHS, sources:{osm:{type:'raster', tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize:256, maxzoom:19, attribution:'© OpenStreetMap contributors'}, openmaptiles:{type:'vector', url:'https://tiles.openfreemap.org/planet'}}, layers:[{id:'osm', type:'raster', source:'osm'}]};
+const BASES = [['dark','Mapa'],['sat','Satélite'],['relieve','Relieve 3D'],['osm','OSM'],['sv','Street View'],['gm','Google Maps']];
+const styleFor = (b) => b === 'sat' ? SAT_STYLE : b === 'osm' ? OSM_STYLE : b === 'relieve' ? 'https://tiles.openfreemap.org/styles/liberty' : STYLE;
 const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 const FOOT_OSM = {id:120367420, lv:19, name:'Nido Lucía', g:[[-70.645414,-33.444558],[-70.644915,-33.444463],[-70.644845,-33.444724],[-70.644892,-33.444733],[-70.644766,-33.444809],[-70.644748,-33.444806],[-70.644745,-33.444816],[-70.64502,-33.444869],[-70.645025,-33.444852],[-70.645326,-33.444918],[-70.645432,-33.444941],[-70.64548,-33.444763],[-70.645365,-33.444742],[-70.645414,-33.444558]]};
 const SITE = {edificio:{nom:'Edificio Santa Rosa 76',corto:'Santa Rosa 76',cli:'Territoria',sub:490,impl:12000,col:'linear-gradient(135deg,#40C8B0,#2a6fd6)'},comuna:{nom:'Comuna de Providencia',corto:'Providencia',cli:'Municipalidad',sub:1800,impl:35000,gasto:6447e6,col:'linear-gradient(135deg,#F28C4E,#c4527f)'}};
 const TABS = [['mide','Panel','Mide','<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>'],['predice','Predicción','Predice','<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>'],['actua','Órdenes','Actúa','<path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L3 18l3 3 6.1-6.1a4 4 0 0 0 5.6-5.6l-2.5 2.5-2.8-.7-.7-2.8z"/>'],['esg','Sostenibilidad','ESG','<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/>']];
+const store = {get:(k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
 const S = {site:'edificio',tab:'mide',sel:{edificio:'EYE-2',comuna:'LUM-0533'},red:20,auto:!matchMedia('(prefers-reduced-motion: reduce)').matches,esgSim:false,
-  layers:{atlas:true,sem:true,lum:true,cam:false,lim:true},
+  layers:{atlas:true,sem:true,lum:true,cam:false,lim:true}, base:'dark', camsrc:'osm', windyKey:store.get('atlas-windy') || '',
   ots:[{id:'OT-1041',a:'UMA-2',tipo:'Preventiva',st:'abierta',tec:TEC[2],costo:0},{id:'OT-1042',a:'ASC-A4',tipo:'Correctiva',st:'validacion',tec:TEC[1],costo:2840000,esp:0},{id:'OT-1037',a:'BOM-1',tipo:'Preventiva',st:'cerrada',tec:TEC[1],costo:640000,ah:2150000},{id:'OT-2107',a:'RIE-03',tipo:'Correctiva',st:'abierta',tec:TEC[3],costo:0},{id:'OT-2099',a:'LUM-0418',tipo:'Reemplazo',st:'cerrada',tec:TEC[0],costo:610000,ah:420000}],
   seq:1100,T:{screen:'scan',id:null,draft:null},kw:{edificio:312,comuna:41},
   log:[[-42,'Sensor de nivel del pozo S2 sobre 70 %','edificio'],[-95,'OT-1042 enviada a validación por M. Soto','edificio'],[-160,'LUM-0533 sin consumo según telegestión','comuna'],[-310,'Inspección de recepción en piso 5 iniciada','edificio'],[-600,'OT-2099 cerrada: LUM-0418 reemplazada por LED','comuna']].map((x) => ({t:Date.now() + x[0] * 60000, txt:x[1], s:x[2]})),
-  src:{osm:{st:'load',txt:'Conectando…'},foot:{st:'load',txt:'Buscando la huella de la torre…'},wx:{st:'load',txt:'Conectando…'},aq:{st:'load',txt:'Conectando…'},eq:{st:'load',txt:'Conectando…'},tiles:{st:'load',txt:'Cargando mapa base…'}},
+  src:{osm:{st:'load',txt:'Conectando…'},foot:{st:'load',txt:'Buscando la huella de la torre…'},wx:{st:'load',txt:'Conectando…'},aq:{st:'load',txt:'Conectando…'},eq:{st:'load',txt:'Conectando…'},cams:{st:'',txt:'Sin clave configurada'},tiles:{st:'load',txt:'Cargando mapa base…'}},
   wx:null, aq:null, quakes:[], osm:null, foot:null, map:null, charts:[]};
 const byId = (id) => A.find((a) => a.id === id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +46,6 @@ const ubTxt = (a) => a.s === 'edificio' ? nivelTxt(a.lv) + ' · ' + ((REC.find((
 const ICON = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const hav = (a1, o1, a2, o2) => { const R = 6371000, r = Math.PI / 180, dA = (a2 - a1) * r, dO = (o2 - o1) * r; const x = Math.sin(dA/2)**2 + Math.cos(a1*r) * Math.cos(a2*r) * Math.sin(dO/2)**2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const hash = (n) => { let h = 2166136261; String(n).split('').forEach((c) => { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }); return (h >>> 0) / 4294967295; };
-const store = {get:(k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
 
 /* ---- fondo ---- */
 (() => { let s = ''; for (let k = 0; k < 18; k++) { let d = ''; const cx = 1100, cy = 380, r = 60 + k * 46; for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, w = 1 + 0.18 * Math.sin(a * 3 + k * 0.4) + 0.09 * Math.cos(a * 5 - k * 0.3); d += (i ? 'L' : 'M') + (cx + Math.cos(a) * r * w * 1.35).toFixed(1) + ',' + (cy + Math.sin(a) * r * w * 0.8).toFixed(1); } s += `<path d="${d}Z" fill="none" stroke="#fff" stroke-width="${k % 5 === 0 ? 1.4 : .7}"/>`; } document.getElementById('contours').innerHTML = s; })();
@@ -67,17 +73,17 @@ async function loadQuakes() {
   catch (e) { srcSet('eq', 'err', 'Sin conexión con USGS'); }
 }
 async function loadOSM() {
-  const c = store.get('atlas-osm-v1');
+  const c = store.get('atlas-osm-v2');
   if (c && Date.now() - c.t < 864e5 * 3) { S.osm = c.d; srcSet('osm', 'ok', osmTxt() + ' · caché local'); snapAssets(); return; }
   try {
-    const q = `[out:json][timeout:40];area["boundary"="administrative"]["admin_level"="8"]["name"="Providencia"]->.a;rel(pivot.a);out geom;node(area.a)["highway"="traffic_signals"];out;node(area.a)["highway"="street_lamp"];out;node(area.a)["man_made"="surveillance"];out;`;
+    const q = `[out:json][timeout:40];area["boundary"="administrative"]["admin_level"="8"]["name"="Providencia"]->.a;rel(pivot.a);out geom;node(area.a)["highway"="traffic_signals"];out;node(area.a)["highway"="street_lamp"];out;node(area.a)["man_made"="surveillance"];out;node(around:700,${TOWER.lat},${TOWER.lon})["man_made"="surveillance"];out;`;
     const j = await overpass(q);
     const rel = j.elements.find((e) => e.type === 'relation');
     const lines = rel ? rel.members.filter((m) => m.type === 'way' && m.role === 'outer' && m.geometry).map((m) => m.geometry.map((p) => [p.lon, p.lat])) : [];
-    const pick = (k, v) => j.elements.filter((e) => e.type === 'node' && e.tags && e.tags[k] === v).map((e) => ({id:e.id, lat:e.lat, lon:e.lon, tags:e.tags}));
+    const seen = new Set(); const pick = (k, v) => j.elements.filter((e) => e.type === 'node' && e.tags && e.tags[k] === v && !seen.has(e.id) && seen.add(e.id)).map((e) => ({id:e.id, lat:e.lat, lon:e.lon, tags:e.tags}));
     S.osm = {lines, sem:pick('highway', 'traffic_signals'), lum:pick('highway', 'street_lamp'), cam:pick('man_made', 'surveillance')};
-    store.set('atlas-osm-v1', {t:Date.now(), d:S.osm});
-    srcSet('osm', 'ok', osmTxt()); snapAssets(); refresh();
+    store.set('atlas-osm-v2', {t:Date.now(), d:S.osm});
+    srcSet('osm', 'ok', osmTxt()); snapAssets(); refresh(); drawCams();
   } catch (e) { srcSet('osm', 'err', 'Overpass no respondió; se muestran solo los activos de Atlas'); }
 }
 const osmTxt = () => `${nf(S.osm.sem.length)} semáforos · ${nf(S.osm.lum.length)} luminarias · ${nf(S.osm.cam.length)} cámaras mapeadas en Providencia`;
@@ -99,7 +105,7 @@ function footprint() {
   return [[TOWER.lon - dx, TOWER.lat - dy], [TOWER.lon + dx, TOWER.lat - dy], [TOWER.lon + dx, TOWER.lat + dy], [TOWER.lon - dx, TOWER.lat + dy], [TOWER.lon - dx, TOWER.lat - dy]];
 }
 function srcHTML() {
-  const L = [['tiles','Mapa base','OpenFreeMap · OpenMapTiles · © OpenStreetMap'],['foot','Huella de la torre','OpenStreetMap · Overpass API'],['osm','Inventario urbano','OpenStreetMap · Overpass API'],['wx','Clima','Open-Meteo'],['aq','Calidad del aire','Open-Meteo (CAMS)'],['eq','Sismos','USGS Earthquake Hazards']];
+  const L = [['tiles','Mapa base','OpenFreeMap · OpenMapTiles · © OpenStreetMap'],['foot','Huella de la torre','OpenStreetMap · Overpass API'],['osm','Inventario urbano','OpenStreetMap · Overpass API'],['wx','Clima','Open-Meteo'],['aq','Calidad del aire','Open-Meteo (CAMS)'],['eq','Sismos','USGS Earthquake Hazards'],['cams','Webcams públicas','Windy Webcams API · requiere clave gratuita']];
   return L.map(([k, n, f]) => { const s = S.src[k]; return `<span class="st ${s.st}"></span><span><b>${n}</b> · <small>${f}</small><br><small>${esc(s.txt)}</small></span><small>${s.t ? hhmm(new Date(s.t)) : ''}</small>`; }).join('') +
     `<span class="st"></span><span><b>Semáforos y cámaras UOCT</b> · <small>sin API pública</small><br><small>Estado simulado; conector listo para convenio en el piloto</small></span><small></small>`;
 }
@@ -172,7 +178,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const s = b.closest('.seg'), v = b.dataset.v;
   s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); segFit(s.parentElement);
   const n = s.dataset.seg;
-  setTimeout(() => { if (n === 'site') setSite(v); if (n === 'red') { S.red = +v; render(); } if (n === 'cam') camView(v); }, 180);
+  setTimeout(() => { if (n === 'site') setSite(v); if (n === 'red') { S.red = +v; render(); } if (n === 'cam') camView(v); if (n === 'base') setBase(v); if (n === 'camsrc') { S.camsrc = v; drawCams(); } }, 180);
 });
 window.addEventListener('resize', () => { segFit(); S.charts.forEach((c) => c.resize()); });
 
@@ -274,15 +280,18 @@ function viewMide() {
   <section class="grid2">
     <div class="card glass"><div class="hd"><div><h2>${ed ? 'Gemelo digital georreferenciado' : 'Mapa de activos de Providencia'}</h2><p class="note">${ed ? 'Huella real de OpenStreetMap extruida por piso · toca un piso' : 'Límite comunal oficial · escala métrica · toca un activo'}</p></div>
       ${ed ? `<div class="tools">${seg('cam', [['3d','3D'],['planta','Cenital']], '3d')}<label class="switch"><input type="checkbox" id="auto" ${S.auto ? 'checked' : ''}>Girar</label></div>` : ''}</div>
-      <div class="map" id="map"><div class="mapfb" id="mapfb">Cargando mapa…</div>
+      <div style="margin-top:10px;overflow-x:auto">${seg('base', BASES, S.base)}</div>
+      <div class="map" id="map"><div class="mapfb" id="mapfb">Cargando mapa…</div><div class="ifr" id="ifr" hidden></div>
         ${ed ? `<div class="ovl bl"><div class="glass legend">${Object.keys(EC).map((e) => `<span><i class="dot" style="background:${EC[e]}"></i>${e}</span>`).join('')}</div></div>` :
         `<div class="ovl tl"><div class="glass" style="display:flex;flex-direction:column;gap:8px">${[['atlas','Activos Atlas'],['sem','Semáforos OSM'],['lum','Luminarias OSM'],['cam','Cámaras OSM (ubicación)'],['lim','Límite comunal']].map(([k, l]) => `<label class="switch" style="font-size:12.5px"><input type="checkbox" data-layer="${k}" ${S.layers[k] ? 'checked' : ''} style="transform:scale(.8);margin:-3px -4px">${l}</label>`).join('')}</div></div>`}
       </div>
+      <div class="btns" id="extLinks">${extLinks()}</div>
       <p class="sample">${ed ? 'Volumen por piso sobre la huella real; colores según el estado de los equipos de cada nivel. La distribución interior se completa con los planos del propietario o un levantamiento LiDAR.' : 'Semáforos, luminarias y cámaras: ubicación real desde OpenStreetMap. Su estado operativo es simulado: la UOCT y el municipio no publican una API abierta.'}</p></div>
     <aside class="card glass" id="ficha">${ficha(cur())}</aside>
   </section>
   <section class="grid2b">
     ${ed ? `<div class="card glass"><div class="hd"><div><h2 id="planT">Planta</h2><p class="note">Contorno real a escala · posiciones de equipos aproximadas</p></div></div><div class="plan" id="plan"></div></div>` : ''}
+    <div class="card glass" id="camcard"><div class="hd"><div><h2>Cámaras</h2><p class="note">Cámaras cercanas al activo seleccionado</p></div>${seg('camsrc', [['osm','Cámaras OSM'],['windy','Webcams en vivo (Windy)']], S.camsrc)}</div><div id="camBody"></div></div>
     <div class="card glass"><h2>Fuentes de datos conectadas</h2><p class="note">Datos abiertos que Atlas consulta en vivo desde el navegador</p><div class="src" id="srcs">${srcHTML()}</div></div>
   </section>
   <section class="card glass"><div class="hd"><div><h2>Inventario</h2><p class="note">Ordenado por riesgo Atlas · en rojo, mantenciones vencidas</p></div><span class="note">Ctrl+K para buscar</span></div>
@@ -290,6 +299,7 @@ function viewMide() {
   const au = document.getElementById('auto'); if (au) au.addEventListener('change', () => { S.auto = au.checked; if (S.auto) spin(); });
   V.querySelectorAll('[data-layer]').forEach((c) => c.addEventListener('change', () => { S.layers[c.dataset.layer] = c.checked; layerVis(); }));
   if (ed) drawPlan();
+  drawCams();
   initMap();
 }
 function updateMide() {
@@ -298,6 +308,9 @@ function updateMide() {
   const t = document.getElementById('inv'); if (t) t.innerHTML = invRows();
   const s = document.getElementById('srcs'); if (s) s.innerHTML = srcHTML();
   if (S.site === 'edificio') drawPlan();
+  const el = document.getElementById('extLinks'); if (el) el.innerHTML = extLinks();
+  drawCams();
+  if (S.base === 'sv' || S.base === 'gm') showIframe(S.base);
 }
 
 /* ---- mapa (MapLibre + OpenFreeMap) ---- */
@@ -323,28 +336,32 @@ function initMap() {
   if (!hasGL()) { fb.innerHTML = 'Este navegador no puede dibujar el mapa 3D (WebGL desactivado).'; srcSet('tiles', 'err', 'WebGL no disponible'); return; }
   const ed = S.site === 'edificio';
   let map;
-  try { map = new maplibregl.Map({container:el, style:STYLE, center: ed ? [TOWER.lon, TOWER.lat] : [PROV.lon, PROV.lat], zoom: ed ? 17.2 : 13.4, pitch: ed ? 60 : 0, bearing: ed ? -28 : 0, maxPitch:75, attributionControl:{compact:true}}); }
+  try { map = new maplibregl.Map({container:el, style:styleFor(S.base === 'sv' || S.base === 'gm' ? 'dark' : S.base), center: ed ? [TOWER.lon, TOWER.lat] : [PROV.lon, PROV.lat], zoom: ed ? 17.2 : 13.4, pitch: ed ? 60 : 0, bearing: ed ? -28 : 0, maxPitch:75, attributionControl:{compact:true}}); }
   catch (e) { fb.innerHTML = 'No se pudo iniciar el mapa.'; return; }
   S.map = map;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-right');
   map.addControl(new maplibregl.ScaleControl({unit:'metric', maxWidth:120}), 'bottom-right');
   let ok = false; const to = setTimeout(() => { if (!ok) { fb.innerHTML = 'El mapa base no respondió. Revisa la conexión a internet: el mapa en vivo solo funciona en la versión publicada (GitHub Pages).'; srcSet('tiles', 'err', 'Sin respuesta del servidor de teselas'); } }, 25000);
   map.on('error', () => { if (!ok) srcSet('tiles', 'load', 'Reintentando teselas…'); });
-  map.on('load', () => {
-    ok = true; clearTimeout(to); const f2 = document.getElementById('mapfb'); if (f2) f2.remove(); srcSet('tiles', 'ok', 'Estilo oscuro de OpenFreeMap con edificios 3D');
+  map.on('load', () => { ok = true; clearTimeout(to); const f2 = document.getElementById('mapfb'); if (f2) f2.remove(); srcSet('tiles', 'ok', 'OpenFreeMap, Esri World Imagery, AWS Terrain y OpenStreetMap'); if (S.base === 'sv' || S.base === 'gm') showIframe(S.base); });
+  map.on('style.load', () => addOverlays(map, ed));
+}
+function addOverlays(map, ed) {
+    if (S.base === 'relieve') { try { if (!map.getSource('dem')) map.addSource('dem', {type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize:256, encoding:'terrarium', maxzoom:14, attribution:'Relieve: Mapzen Terrain Tiles (AWS)'}); map.addLayer({id:'hill', type:'hillshade', source:'dem', paint:{'hillshade-exaggeration':0.5}}); map.setTerrain({source:'dem', exaggeration:1.5}); } catch (_) {} } else { try { map.setTerrain(null); } catch (_) {} }
+    const hasExt = map.getStyle().layers.some((l) => l.type === 'fill-extrusion');
     const firstSym = (map.getStyle().layers.find((l) => l.type === 'symbol') || {}).id;
-    map.addLayer({id:'b3d', type:'fill-extrusion', source:'openmaptiles', 'source-layer':'building', minzoom:14, paint:{'fill-extrusion-color':'#1f2b40', 'fill-extrusion-height':['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity':0.85}}, firstSym);
+    if (!hasExt) map.addLayer({id:'b3d', type:'fill-extrusion', source:'openmaptiles', 'source-layer':'building', minzoom:14, paint:{'fill-extrusion-color':S.base === 'sat' ? '#d9e2ef' : '#1f2b40', 'fill-extrusion-height':['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity':S.base === 'sat' ? 0.35 : 0.85}}, firstSym);
     if (ed) {
       map.addSource('floors', {type:'geojson', data:floorsGeo()});
       map.addLayer({id:'floors', type:'fill-extrusion', source:'floors', filter:['==', ['get', 'sel'], 0], paint:{'fill-extrusion-color':['get', 'col'], 'fill-extrusion-height':['get', 'h'], 'fill-extrusion-base':['get', 'b'], 'fill-extrusion-opacity':0.62}});
       map.addLayer({id:'floors-sel', type:'fill-extrusion', source:'floors', filter:['==', ['get', 'sel'], 1], paint:{'fill-extrusion-color':['get', 'col'], 'fill-extrusion-height':['get', 'h'], 'fill-extrusion-base':['get', 'b'], 'fill-extrusion-opacity':0.95}});
       const pop = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8});
       ['floors', 'floors-sel'].forEach((id) => {
-        map.on('mousemove', id, (e) => { map.getCanvas().style.cursor = 'pointer'; const p = e.features[0].properties, as = A.filter((a) => a.s === 'edificio' && a.lv === p.n); pop.setLngLat(e.lngLat).setHTML(`<b>Piso ${p.n}</b> · ${esc(p.st)}<br><span style="color:var(--mut)">${as.length ? as.map((a) => esc(a.id)).join(', ') : 'Sin equipos registrados'}</span>`).addTo(map); });
-        map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; pop.remove(); });
-        map.on('click', id, (e) => { const n = e.features[0].properties.n, as = A.filter((a) => a.s === 'edificio' && a.lv === n).sort((x, y) => risk(y).r - risk(x).r); if (as[0]) select(as[0].id); else { S.planLv = n; drawPlan(); toast(`Piso ${n}: sin equipos registrados`, false); } });
+        onOnce(map, 'mousemove', id, (e) => { map.getCanvas().style.cursor = 'pointer'; const p = e.features[0].properties, as = A.filter((a) => a.s === 'edificio' && a.lv === p.n); pop.setLngLat(e.lngLat).setHTML(`<b>Piso ${p.n}</b> · ${esc(p.st)}<br><span style="color:var(--mut)">${as.length ? as.map((a) => esc(a.id)).join(', ') : 'Sin equipos registrados'}</span>`).addTo(map); });
+        onOnce(map, 'mouseleave', id, () => { map.getCanvas().style.cursor = ''; pop.remove(); });
+        onOnce(map, 'click', id, (e) => { const n = e.features[0].properties.n, as = A.filter((a) => a.s === 'edificio' && a.lv === n).sort((x, y) => risk(y).r - risk(x).r); if (as[0]) select(as[0].id); else { S.planLv = n; drawPlan(); toast(`Piso ${n}: sin equipos registrados`, false); } });
       });
-      map.on('dragstart', () => { S.auto = false; const au = document.getElementById('auto'); if (au) au.checked = false; });
+      onOnce(map, 'dragstart', null, () => { S.auto = false; const au = document.getElementById('auto'); if (au) au.checked = false; });
       spin();
     } else {
       map.addSource('lim', {type:'geojson', data:{type:'Feature', geometry:{type:'MultiLineString', coordinates:S.osm ? S.osm.lines : []}}});
@@ -356,13 +373,80 @@ function initMap() {
       map.addLayer({id:'atlas', type:'circle', source:'atlas', paint:{'circle-radius':['case', ['==', ['get', 'sel'], 1], 10, 7], 'circle-color':['get', 'col'], 'circle-stroke-color':['case', ['==', ['get', 'sel'], 1], '#ffffff', '#0a1220'], 'circle-stroke-width':['case', ['==', ['get', 'sel'], 1], 3, 1.5]}});
       map.addLayer({id:'atlas-lbl', type:'symbol', source:'atlas', filter:['==', ['get', 'sel'], 1], layout:{'text-field':['get', 'id'], 'text-offset':[0, -1.6], 'text-size':12, 'text-font':['Noto Sans Bold']}, paint:{'text-color':'#ffffff', 'text-halo-color':'#0a1220', 'text-halo-width':2}});
       const pop = new maplibregl.Popup({closeButton:false, offset:10});
-      map.on('click', 'atlas', (e) => select(e.features[0].properties.id));
-      ['o-sem', 'o-lum', 'o-cam'].forEach((id) => map.on('click', id, (e) => { const p = e.features[0].properties; pop.setLngLat(e.lngLat).setHTML(`<b>${p.k === 'sem' ? 'Semáforo' : p.k === 'lum' ? 'Luminaria' : 'Cámara'} OSM</b> · nodo ${p.id}<br>${p.k === 'cam' ? 'Solo ubicación: sin acceso a video' : `Estado: ${esc(p.st)} <span style="color:var(--dim)">(simulado)</span>`}<br><a href="https://www.openstreetmap.org/node/${p.id}" target="_blank" rel="noopener" style="color:var(--acc)">Ver en OpenStreetMap</a>`).addTo(map); }));
-      ['atlas', 'o-sem', 'o-lum', 'o-cam'].forEach((id) => { map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; }); });
+      onOnce(map, 'click', 'atlas', (e) => select(e.features[0].properties.id));
+      ['o-sem', 'o-lum', 'o-cam'].forEach((id) => onOnce(map, 'click', id, (e) => { const p = e.features[0].properties; if (p.k === 'cam') { camViewer(p.id); } pop.setLngLat(e.lngLat).setHTML(`<b>${p.k === 'sem' ? 'Semáforo' : p.k === 'lum' ? 'Luminaria' : 'Cámara'} OSM</b> · nodo ${p.id}<br>${p.k === 'cam' ? 'Solo ubicación: sin acceso a video' : `Estado: ${esc(p.st)} <span style="color:var(--dim)">(simulado)</span>`}<br><a href="https://www.openstreetmap.org/node/${p.id}" target="_blank" rel="noopener" style="color:var(--acc)">Ver en OpenStreetMap</a>`).addTo(map); }));
+      ['atlas', 'o-sem', 'o-lum', 'o-cam'].forEach((id) => { onOnce(map, 'mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; }); onOnce(map, 'mouseleave', id, () => { map.getCanvas().style.cursor = ''; }); });
       layerVis();
     }
-  });
 }
+
+const onOnce = (map, ev, layer, fn) => { map.__k = map.__k || {}; const k = ev + '|' + layer; if (map.__k[k]) return; map.__k[k] = 1; if (layer) map.on(ev, layer, fn); else map.on(ev, fn); };
+function focusLL() { const a = cur(); if (S.site === 'comuna' && a.la) return {lat:a.la, lon:a.lo, h:0}; return {lat:-33.44475, lon:-70.64560, h:95}; }
+function svURL(lat, lon, h) { return `https://www.google.com/maps?layer=c&cbll=${lat.toFixed(6)},${lon.toFixed(6)}&cbp=12,${Math.round(h || 0)},0,0,0&output=svembed`; }
+function gmURL(lat, lon) { return `https://maps.google.com/maps?q=${lat.toFixed(6)},${lon.toFixed(6)}&t=k&z=19&output=embed`; }
+function extLinks() { const f = focusLL(); return `<a class="pill sm" href="https://earth.google.com/web/@${f.lat},${f.lon},560a,450d,35y,${f.h}h,65t,0r" target="_blank" rel="noopener">Google Earth 3D ↗</a><a class="pill sm" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${f.lat},${f.lon}&heading=${f.h}" target="_blank" rel="noopener">Street View ↗</a><a class="pill sm" href="https://www.openstreetmap.org/#map=19/${f.lat}/${f.lon}" target="_blank" rel="noopener">OpenStreetMap ↗</a><a class="pill sm" href="https://www.mapillary.com/app/?lat=${f.lat}&lng=${f.lon}&z=18" target="_blank" rel="noopener">Mapillary ↗</a>`; }
+function showIframe(b) { const box = document.getElementById('ifr'); if (!box) return; const f = focusLL(); box.hidden = false; box.innerHTML = `<iframe title="${b === 'sv' ? 'Google Street View' : 'Google Maps satelital'}" src="${b === 'sv' ? svURL(f.lat, f.lon, f.h) : gmURL(f.lat, f.lon)}" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe><span class="ifr-tag glass">${b === 'sv' ? 'Google Street View · imagen a nivel de calle' : 'Google Maps · vista satelital'} · ${esc(cur().id)}</span>`; }
+function setBase(b) {
+  S.base = b; const box = document.getElementById('ifr');
+  if (b === 'sv' || b === 'gm') { showIframe(b); return; }
+  if (box) { box.hidden = true; box.innerHTML = ''; }
+  if (S.map) { S.map.setStyle(styleFor(b)); if (S.site === 'edificio') S.map.easeTo({pitch: b === 'relieve' ? 65 : 60, duration:800}); }
+  toast(`Mapa base: ${(BASES.find((x) => x[0] === b) || [, b])[1]}`);
+}
+/* ---- cámaras ---- */
+function camList() {
+  if (!S.osm || !S.osm.cam) return [];
+  const f = focusLL();
+  return S.osm.cam.map((c) => ({c, d:hav(f.lat, f.lon, c.lat, c.lon)})).sort((x, y) => x.d - y.d).slice(0, 6);
+}
+function camDir(c) { const t = c.tags || {}; const v = parseFloat(t['camera:direction'] || t.direction || t['surveillance:direction']); return isNaN(v) ? null : v; }
+function camViewer(id) {
+  const c = S.osm && S.osm.cam.find((x) => x.id == id); if (!c) return;
+  S.camsrc = 'osm'; drawCams(id);
+  const v = document.getElementById('camView'); if (v) v.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function drawCams(openId) {
+  const el = document.getElementById('camBody'); if (!el) return;
+  if (S.camsrc === 'windy') { drawWindy(el); return; }
+  const L = camList();
+  if (!S.osm) { el.innerHTML = '<p class="note">Cargando cámaras desde OpenStreetMap…</p>'; return; }
+  const pickId = openId || (L[0] && L[0].c.id), pc = L.find((x) => x.c.id == pickId) || (S.osm.cam.find((x) => x.id == pickId) ? {c:S.osm.cam.find((x) => x.id == pickId), d:0} : null);
+  const dir = pc ? camDir(pc.c) : null;
+  el.innerHTML = `<div class="camgrid"><div class="camlist">${L.map(({c, d}) => { const t = c.tags || {}; return `<button class="pick ${c.id == pickId ? 'on' : ''}" data-cam="${c.id}"><span><b>${esc(t['surveillance:type'] === 'ALPR' ? 'Lector de patentes' : t['surveillance'] === 'traffic' || t['surveillance:zone'] === 'traffic' ? 'Cámara de tránsito' : 'Cámara de vigilancia')}</b><br><span class="note">Nodo OSM ${c.id} · a ${nf(d)} m${camDir(c) != null ? ` · mira a ${nf(camDir(c))}°` : ''}${t.operator ? ' · ' + esc(t.operator) : ''}</span></span><span class="chip" style="--c:#64A8FF">Ubicación</span></button>`; }).join('') || '<p class="note">No hay cámaras mapeadas cerca de este activo.</p>'}</div>
+    <div class="camview" id="camView">${pc ? `<iframe title="Vista de la cámara" src="${svURL(pc.c.lat, pc.c.lon, dir != null ? dir : 0)}" loading="lazy" allowfullscreen></iframe><span class="ifr-tag glass"><span class="live" style="margin-right:4px"></span>Vista en la ubicación${dir != null ? ' y orientación' : ''} de la cámara ${pc.c.id} · Street View</span>` : ''}</div></div>
+    <p class="sample">Las cámaras municipales (central 1414) y las de la UOCT no publican video: es circuito cerrado protegido por la Ley 19.628. Atlas muestra su ubicación real mapeada en OpenStreetMap y la escena a nivel de calle; el conector de video queda listo para un convenio en el piloto.</p>`;
+  el.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => drawCams(b.dataset.cam)));
+}
+async function drawWindy(el) {
+  if (!S.windyKey) {
+    el.innerHTML = `<div class="pcard" style="display:flex;flex-direction:column;gap:10px"><b>Conectar webcams públicas en vivo</b><p class="note" style="margin:0">Windy Webcams API entrega cámaras públicas georreferenciadas con imagen actualizada y reproductor. Crea una clave gratuita en <a href="https://api.windy.com/keys" target="_blank" rel="noopener" style="color:var(--acc)">api.windy.com/keys</a> (producto "Webcams") y pégala aquí. Se guarda solo en este navegador.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="wkey" type="password" placeholder="Clave de Windy Webcams API" autocomplete="off" style="flex:1;min-width:200px;height:42px;border-radius:12px;border:1px solid var(--stroke);background:rgba(0,0,0,.25);padding:0 12px;font-size:15px"><button class="pill pri" id="wsave">Conectar</button></div></div>`;
+    document.getElementById('wsave').addEventListener('click', () => { const v = document.getElementById('wkey').value.trim(); if (!v) return; S.windyKey = v; store.set('atlas-windy', v); drawWindy(el); });
+    return;
+  }
+  el.innerHTML = '<p class="note">Consultando Windy Webcams API…</p>';
+  try {
+    const f = focusLL();
+    const r = await fetch(`https://api.windy.com/webcams/api/v3/webcams?nearby=${f.lat},${f.lon},40&limit=12&include=images,location,player`, {headers:{'x-windy-api-key':S.windyKey}});
+    if (r.status === 401 || r.status === 403) throw new Error('clave');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(), W = j.webcams || [];
+    srcSet('cams', 'ok', `${W.length} webcams públicas a menos de 40 km`);
+    if (!W.length) { el.innerHTML = '<p class="note">Windy no tiene webcams públicas activas cerca de este punto.</p>'; return; }
+    const first = W[0];
+    const player = (w) => (w.player && (w.player.live || w.player.day)) || '';
+    el.innerHTML = `<div class="camgrid"><div class="camlist">${W.map((w, i) => `<button class="pick ${i === 0 ? 'on' : ''}" data-w="${i}"><span style="display:flex;gap:10px;align-items:center">${w.images && w.images.current ? `<img src="${esc(w.images.current.thumbnail || w.images.current.preview)}" alt="" style="width:64px;height:40px;object-fit:cover;border-radius:8px">` : ''}<span><b>${esc(w.title)}</b><br><span class="note">${esc((w.location || {}).city || '')} · ${nf(hav(f.lat, f.lon, w.location.latitude, w.location.longitude) / 1000, 1)} km</span></span></span></button>`).join('')}</div>
+      <div class="camview" id="camView"><iframe title="Webcam en vivo" src="${esc(player(first))}" allowfullscreen></iframe><span class="ifr-tag glass"><span class="live" style="margin-right:4px"></span>${esc(first.title)} · Windy</span></div></div>
+      <p class="sample">Webcams públicas de Windy.com; cada una con su propietario y licencia. <button class="pill sm" id="wforget" style="margin-left:6px">Quitar clave</button></p>`;
+    el.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { const w = W[+b.dataset.w]; el.querySelectorAll('[data-w]').forEach((x) => x.classList.toggle('on', x === b)); document.getElementById('camView').innerHTML = `<iframe title="Webcam en vivo" src="${esc(player(w))}" allowfullscreen></iframe><span class="ifr-tag glass"><span class="live" style="margin-right:4px"></span>${esc(w.title)} · Windy</span>`; }));
+    document.getElementById('wforget').addEventListener('click', () => { S.windyKey = ''; store.set('atlas-windy', ''); drawWindy(el); });
+  } catch (e) {
+    srcSet('cams', 'err', e.message === 'clave' ? 'Clave de Windy rechazada' : 'Windy no respondió');
+    el.innerHTML = `<p class="note">${e.message === 'clave' ? 'Windy rechazó la clave.' : 'No se pudo conectar con Windy (' + esc(e.message) + ').'} <button class="pill sm" id="wforget">Cambiar clave</button></p>`;
+    document.getElementById('wforget').addEventListener('click', () => { S.windyKey = ''; store.set('atlas-windy', ''); drawWindy(el); });
+  }
+}
+
 function mapData() {
   const m = S.map; if (!m || !m.isStyleLoaded()) return;
   if (S.site === 'edificio') { const s = m.getSource('floors'); if (s) s.setData(floorsGeo()); }
