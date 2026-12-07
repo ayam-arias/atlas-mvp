@@ -390,7 +390,7 @@ function setBase(b) {
   S.base = b; const box = document.getElementById('ifr');
   if (b === 'sv' || b === 'gm') { showIframe(b); return; }
   if (box) { box.hidden = true; box.innerHTML = ''; }
-  if (S.map) { S.map.setStyle(styleFor(b)); if (S.site === 'edificio') S.map.easeTo({pitch: b === 'relieve' ? 65 : 60, duration:800}); }
+  if (S.map) { S.map.setStyle(styleFor(b), {diff:false}); if (S.site === 'edificio') S.map.easeTo({pitch: b === 'relieve' ? 65 : 60, duration:800}); }
   toast(`Mapa base: ${(BASES.find((x) => x[0] === b) || [, b])[1]}`);
 }
 /* ---- cámaras ---- */
