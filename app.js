@@ -19,7 +19,7 @@ const SITE = {edificio:{nom:'Edificio Santa Rosa 76',corto:'Santa Rosa 76',cli:'
 const TABS = [['mide','Panel','Mide','<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>'],['predice','Predicción','Predice','<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>'],['actua','Órdenes','Actúa','<path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L3 18l3 3 6.1-6.1a4 4 0 0 0 5.6-5.6l-2.5 2.5-2.8-.7-.7-2.8z"/>'],['esg','Sostenibilidad','ESG','<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/>']];
 const store = {get:(k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
 const S = {site:'edificio',tab:'mide',sel:{edificio:'EYE-2',comuna:'LUM-0533'},red:20,auto:!matchMedia('(prefers-reduced-motion: reduce)').matches,esgSim:false,
-  layers:{atlas:true,sem:true,lum:true,cam:false,lim:true}, base:'dark', camsrc:'osm', orbit:true, sun:{day:'hoy', h:(() => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 7 || h > 20.5 ? 12 : h; })(), play:false}, windyKey:store.get('atlas-windy') || '',
+  layers:{atlas:true,sem:true,lum:true,cam:false,lim:true}, base:'dark', camsrc:'osm', planMode:'real', planLayer:'ocup', room:'R07', orbit:true, sun:{day:'hoy', h:(() => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 7 || h > 20.5 ? 12 : h; })(), play:false}, windyKey:store.get('atlas-windy') || '',
   ots:[{id:'OT-1041',a:'UMA-2',tipo:'Preventiva',st:'abierta',tec:TEC[2],costo:0},{id:'OT-1042',a:'ASC-A4',tipo:'Correctiva',st:'validacion',tec:TEC[1],costo:2840000,esp:0},{id:'OT-1037',a:'BOM-1',tipo:'Preventiva',st:'cerrada',tec:TEC[1],costo:640000,ah:2150000},{id:'OT-2107',a:'RIE-03',tipo:'Correctiva',st:'abierta',tec:TEC[3],costo:0},{id:'OT-2099',a:'LUM-0418',tipo:'Reemplazo',st:'cerrada',tec:TEC[0],costo:610000,ah:420000}],
   seq:1100,T:{screen:'scan',id:null,draft:null},kw:{edificio:312,comuna:41},
   log:[[-42,'Sensor de nivel del pozo S2 sobre 70 %','edificio'],[-95,'OT-1042 enviada a validación por M. Soto','edificio'],[-160,'LUM-0533 sin consumo según telegestión','comuna'],[-310,'Inspección de recepción en piso 5 iniciada','edificio'],[-600,'OT-2099 cerrada: LUM-0418 reemplazada por LED','comuna']].map((x) => ({t:Date.now() + x[0] * 60000, txt:x[1], s:x[2]})),
@@ -179,7 +179,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const s = b.closest('.seg'), v = b.dataset.v;
   s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); segFit(s.parentElement);
   const n = s.dataset.seg;
-  setTimeout(() => { if (n === 'site') setSite(v); if (n === 'red') { S.red = +v; render(); } if (n === 'cam') camView(v); if (n === 'base') setBase(v); if (n === 'camsrc') { S.camsrc = v; drawCams(); } if (n === 'sunday') { S.sun.day = v; S.charts = S.charts.filter((c) => { const id = c.getDom().id; if (id === 'chSun' || id === 'chSunY') { c.dispose(); return false; } return true; }); drawSolar(); sunTick(); } }, 180);
+  setTimeout(() => { if (n === 'site') setSite(v); if (n === 'red') { S.red = +v; render(); } if (n === 'cam') camView(v); if (n === 'base') setBase(v); if (n === 'plan') { S.planMode = v; const ls = document.getElementById('layerSeg'); if (ls) ls.innerHTML = v === 'real' ? seg('player', [['ocup','Ocupación'],['temp','Temperatura'],['co2','CO₂']], S.planLayer) : ''; drawPlan(); requestAnimationFrame(() => segFit()); } if (n === 'player') { S.planLayer = v; drawPlan(); } if (n === 'camsrc') { S.camsrc = v; drawCams(); } if (n === 'sunday') { S.sun.day = v; S.charts = S.charts.filter((c) => { const id = c.getDom().id; if (id === 'chSun' || id === 'chSunY') { c.dispose(); return false; } return true; }); drawSolar(); sunTick(); } }, 180);
 });
 window.addEventListener('resize', () => { segFit(); S.charts.forEach((c) => c.resize()); });
 
@@ -292,7 +292,7 @@ function viewMide() {
   </section>
   <section class="grid2b">
     ${ed ? `<div class="card glass" id="solar" style="grid-column:1/-1"></div>` : ''}
-    ${ed ? `<div class="card glass"><div class="hd"><div><h2 id="planT">Planta</h2><p class="note">Contorno real a escala · posiciones de equipos aproximadas</p></div></div><div class="plan" id="plan"></div></div>` : ''}
+    ${ed ? `<div class="card glass" style="grid-column:1/-1"><div class="hd"><div><h2 id="planT">Planta</h2><p class="note" id="planN">Plano de arquitectura real a escala</p></div><div class="tools">${seg('plan', [['real','Piso 8 · plano real'],['osm','Huella OSM']], S.planMode)}<span id="layerSeg">${S.planMode === 'real' ? seg('player', [['ocup','Ocupación'],['temp','Temperatura'],['co2','CO₂']], S.planLayer) : ''}</span></div></div><div class="plangrid"><div class="plan" id="plan"></div><div id="roomInfo"></div></div></div>` : ''}
     <div class="card glass" id="camcard" style="grid-column:1/-1"><div class="hd"><div><h2>Cámaras</h2><p class="note">Cámaras cercanas al activo seleccionado</p></div>${seg('camsrc', [['osm','Cámaras OSM'],['windy','Webcams en vivo (Windy)']], S.camsrc)}</div><div id="camBody"></div></div>
     <div class="card glass"><h2>Fuentes de datos conectadas</h2><p class="note">Datos abiertos que Atlas consulta en vivo desde el navegador</p><div class="src" id="srcs">${srcHTML()}</div></div>
   </section>
@@ -566,9 +566,65 @@ function spin() { cancelAnimationFrame(S.spin); const m = S.map; if (!m) return;
 function flyFloor() { const m = S.map; if (!m) return; const a = cur(); m.easeTo({pitch:60, zoom:17.4, duration:900}); toast(`${a.id} · ${nivelTxt(a.lv)}`); }
 function camView(v) { const m = S.map; if (!m) return; S.auto = false; const au = document.getElementById('auto'); if (au) au.checked = false; m.easeTo(v === 'planta' ? {pitch:0, bearing:0, zoom:18.2, duration:1000} : {pitch:60, bearing:-28, zoom:17.2, duration:1000}); }
 
+/* ---- planta real del piso 8 (Hub M · Fundación Chile) ---- */
+const RL = {};
+function roomLive(r) {
+  if (!RL[r.id]) RL[r.id] = {j:Math.random()};
+  const h = new Date().getHours() + new Date().getMinutes() / 60, work = h >= 8.5 && h <= 19 ? Math.sin((h - 8.5) / 10.5 * Math.PI) : 0.04;
+  const base = {trabajo:0.85, reunion:0.6, evento:0.75, social:0.5, oficina:0.7, servicio:0.2, circulacion:0.1}[r.t] || 0.3;
+  const o = Math.max(0, Math.min(1, work * base * (0.75 + RL[r.id].j * 0.5)));
+  const fcAlert = A.some((x) => x.rm === r.id && x.tipo === 'Clima' && SEV[x.e] >= 2);
+  return {o, p:Math.round(o * r.cap), t:+(21.2 + o * 2.6 + (fcAlert ? 2.4 : 0) + (RL[r.id].j - .5) * .6).toFixed(1), co2:Math.round(430 + o * (r.cap > 20 ? 780 : 520) + (fcAlert ? 180 : 0))};
+}
+function layerCol(v, k) {
+  const g = (x, stops) => { for (let i = 1; i < stops.length; i++) if (x <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], f = (x - a0) / (a1 - a0); return c0.map((c, j) => Math.round(c + (c1[j] - c) * f)); } return stops[stops.length - 1][1]; };
+  const S3 = k === 'ocup' ? [[0, [64, 200, 176]], [0.5, [255, 159, 10]], [1, [255, 69, 58]]] : k === 'temp' ? [[20, [100, 168, 255]], [22.5, [48, 209, 88]], [24.5, [255, 159, 10]], [26.5, [255, 69, 58]]] : [[450, [48, 209, 88]], [800, [255, 159, 10]], [1200, [255, 69, 58]]];
+  const c = g(Math.max(S3[0][0], Math.min(S3[S3.length - 1][0], v)), S3); return `rgb(${c.join(',')})`;
+}
+function drawPlan8(el) {
+  const P = window.PLAN8, a = cur(), lv8 = A.filter((x) => x.s === 'edificio' && x.lv === 8);
+  document.getElementById('planT').textContent = 'Planta real · Piso 8 · Hub M Fundación Chile';
+  const pn = document.getElementById('planN'); if (pn) pn.textContent = 'Plano de arquitectura vectorizado a escala desde las cotas de ejes · sensores de recinto en vivo (simulados)';
+  const W = el.clientWidth || 800, H = Math.max(320, W * 34.5 / 52.5); el.style.height = H + 'px';
+  const X0 = -3.2, Y0 = -3.4, VW = 52.6, VH = 34.6;
+  const val = (r) => { const L = roomLive(r); return S.planLayer === 'ocup' ? L.o : S.planLayer === 'temp' ? L.t : L.co2; };
+  const fmt = (r) => { const L = roomLive(r); return S.planLayer === 'ocup' ? (r.cap ? `${L.p}/${r.cap}` : '') : S.planLayer === 'temp' ? `${nf(L.t, 1)} °C` : `${nf(L.co2)} ppm`; };
+  const rect = (r, extra) => `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" ${extra}/>`;
+  let s = `<svg viewBox="${X0} ${Y0} ${VW} ${VH}" role="img" aria-label="Planta real del piso 8">`;
+  Object.entries(P.axes.x).forEach(([k, v]) => { s += `<line x1="${v}" y1="-1.6" x2="${v}" y2="29.9" stroke="rgba(255,255,255,.12)" stroke-width=".06" stroke-dasharray=".5 .4"/><circle cx="${v}" cy="-2.3" r=".75" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".07"/><text x="${v}" y="-2.05" font-size=".8" text-anchor="middle" fill="rgba(232,238,250,.7)">${k}</text>`; });
+  Object.entries(P.axes.y).forEach(([k, v]) => { s += `<line x1="-1.6" y1="${v}" x2="48.1" y2="${v}" stroke="rgba(255,255,255,.12)" stroke-width=".06" stroke-dasharray=".5 .4"/><circle cx="-2.3" cy="${v}" r=".75" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".07"/><text x="-2.3" y="${v + .28}" font-size=".8" text-anchor="middle" fill="rgba(232,238,250,.7)">${k}</text>`; });
+  s += rect(P.slab, 'fill="rgba(255,255,255,.03)" stroke="rgba(159,216,255,.75)" stroke-width=".18"');
+  P.rooms.forEach((r) => { const on = S.room === r.id, sv = r.t === 'servicio' || r.t === 'circulacion'; s += `<g data-room="${r.id}" style="cursor:pointer">${rect(r.r, `fill="${sv ? 'rgba(255,255,255,.05)' : layerCol(val(r), S.planLayer)}" fill-opacity="${sv ? 1 : on ? .62 : .38}" stroke="${on ? '#fff' : 'rgba(255,255,255,.28)'}" stroke-width="${on ? .16 : .06}" rx=".25"`)}`;
+    if (r.r[2] > 3.4 && r.r[3] > 2.2) s += `<text x="${r.r[0] + r.r[2] / 2}" y="${r.r[1] + r.r[3] / 2 - .15}" font-size="${r.r[2] > 10 ? .85 : .62}" text-anchor="middle" fill="#fff" font-weight="600" pointer-events="none">${esc(r.n)}</text><text x="${r.r[0] + r.r[2] / 2}" y="${r.r[1] + r.r[3] / 2 + .75}" font-size="${r.r[2] > 10 ? .7 : .55}" text-anchor="middle" fill="rgba(255,255,255,.75)" pointer-events="none">${fmt(r)}</text>`;
+    s += '</g>'; });
+  P.core.forEach((c) => { const f = c.t === 'muro' ? 'rgba(120,128,140,.55)' : c.t === 'bano' ? 'rgba(100,168,255,.16)' : c.t === 'esc' ? 'rgba(255,255,255,.08)' : c.t === 'ducto' ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.1)'; s += rect(c.r, `fill="${f}" stroke="rgba(255,255,255,.3)" stroke-width=".05"`); if (c.t === 'esc') { for (let i = 1; i < 9; i++) { const y = c.r[1] + c.r[3] * i / 9; s += `<line x1="${c.r[0] + .3}" y1="${y}" x2="${c.r[0] + c.r[2] - .3}" y2="${y}" stroke="rgba(255,255,255,.25)" stroke-width=".04"/>`; } } if (c.t === 'bano' || c.t === 'esc') s += `<text x="${c.r[0] + c.r[2] / 2}" y="${c.r[1] + c.r[3] / 2}" font-size=".5" text-anchor="middle" fill="rgba(232,238,250,.75)" pointer-events="none">${esc(c.n)}</text>`; });
+  Object.entries(P.cab).forEach(([id, r]) => { const x = byId(id); if (!x) return; const on = a.id === id; s += `<g data-sel="${id}" style="cursor:pointer">${rect(r, `fill="${EC[x.e]}" fill-opacity="${on ? .95 : .55}" stroke="${on ? '#fff' : 'rgba(10,18,32,.8)'}" stroke-width="${on ? .16 : .06}" rx=".12"`)}<text x="${r[0] + r[2] / 2}" y="${r[1] + r[3] / 2 + .18}" font-size=".46" text-anchor="middle" fill="#0a1220" font-weight="700" pointer-events="none">${id.replace('ASC-', '').replace('MONT-1', 'MC')}</text></g>`; });
+  [[P.axes.x.B, 0], [P.axes.x.C, 0], [P.axes.x.D, 0], [P.axes.x.E, 0], [P.axes.x.F, 0], [P.axes.x.B, 28.34], [P.axes.x.C, 28.34], [P.axes.x.D, 28.34], [P.axes.x.E, 28.34], [P.axes.x.F, 28.34], [0, 4.98], [0, 14.17], [0, 23.36], [46.54, 4.98], [46.54, 14.17], [46.54, 23.36]].forEach(([x, y]) => { s += `<rect x="${x - .4}" y="${y - .4}" width=".8" height=".8" fill="rgba(200,206,216,.85)"/>`; });
+  lv8.filter((x) => x.rm).forEach((x, i) => { const r = P.rooms.find((q) => q.id === x.rm); if (!r) return; const cx = r.r[0] + 1.2 + i * 0.0, cy = r.r[1] + 1.1, on = a.id === x.id; s += `${on ? `<circle class="pulse" cx="${cx}" cy="${cy}" r=".6" fill="${EC[x.e]}"/>` : ''}<circle data-sel="${x.id}" cx="${cx}" cy="${cy}" r="${on ? .62 : .48}" fill="${EC[x.e]}" stroke="${on ? '#fff' : '#0a1220'}" stroke-width=".14" style="cursor:pointer"><title>${esc(x.id + ' · ' + x.n)}</title></circle>`; });
+  s += `<g transform="translate(0.3,31)"><rect width="10" height=".35" fill="#fff"/><rect width="5" height=".35" fill="#0a1220" stroke="#fff" stroke-width=".05"/><text x="0" y="-.35" font-size=".6" fill="rgba(232,238,250,.7)">0</text><text x="10" y="-.35" font-size=".6" text-anchor="end" fill="rgba(232,238,250,.7)">10 m</text></g>`;
+  s += `<g transform="translate(47.6,30.2)"><path d="M0,-1.3 L.45,.45 L0,.15 L-.45,.45Z" fill="#F28C4E"/><text y="-1.55" font-size=".6" text-anchor="middle" fill="#fff">N</text></g><text x="47.9" y="31.2" font-size=".5" text-anchor="end" fill="rgba(232,238,250,.5)">Norte según rotulación del plano</text>`;
+  s += `<text x="23.3" y="31.2" font-size=".55" text-anchor="middle" fill="rgba(232,238,250,.55)">Ejes A–G: ${nf(46.54, 2)} m · ejes 1–5: ${nf(28.34, 2)} m · planta útil ≈ ${nf(P.slab[2] * P.slab[3])} m²</text></svg>`;
+  el.innerHTML = s;
+  el.querySelectorAll('[data-room]').forEach((g) => g.addEventListener('click', (e) => { e.stopPropagation(); S.room = g.dataset.room; drawPlan8(el); }));
+  roomInfo();
+}
+function roomInfo() {
+  const el = document.getElementById('roomInfo'); if (!el || !window.PLAN8) return;
+  const r = window.PLAN8.rooms.find((q) => q.id === S.room) || window.PLAN8.rooms[3], L = roomLive(r), area = r.r[2] * r.r[3];
+  const eq = A.filter((x) => x.rm === r.id), occAll = window.PLAN8.rooms.reduce((s, q) => s + roomLive(q).p, 0), capAll = window.PLAN8.rooms.reduce((s, q) => s + q.cap, 0);
+  el.innerHTML = `<div class="kick">Recinto · piso 8</div><div class="ttl">${esc(r.n)}</div>
+    <div class="sens"><div>Ocupación<b>${r.cap ? `${L.p} de ${r.cap}` : '—'}</b></div><div>Temperatura<b>${nf(L.t, 1)} °C</b></div><div>CO₂<b>${nf(L.co2)} ppm</b></div></div>
+    <dl class="facts"><dt>Superficie</dt><dd>${nf(area)} m² (${nf(r.r[2], 1)} × ${nf(r.r[3], 1)} m)</dd><dt>Densidad</dt><dd>${r.cap ? nf(area / r.cap, 1) + ' m² por persona' : '—'}</dd><dt>Confort</dt><dd>${L.co2 > 1000 || L.t > 25.5 ? '<span class="out">Fuera de rango: ventilar o ajustar clima</span>' : L.co2 > 800 || L.t > 24.5 ? 'Límite: vigilar' : 'Dentro de rango'}</dd><dt>Equipos</dt><dd>${eq.length ? eq.map((x) => `<span data-sel="${x.id}" style="color:var(--acc);cursor:pointer;font-weight:600">${esc(x.id)}</span> ${chip(x.e)}`).join('<br>') : 'Sin equipos registrados'}</dd><dt>Piso completo</dt><dd>${occAll} de ${capAll} personas · ${nf(occAll / capAll * 100)} %</dd></dl>
+    ${eq[0] ? `<div class="btns"><button class="pill pri" data-sel="${eq[0].id}" data-go="actua">Crear orden para ${esc(eq[0].id)}</button></div>` : ''}
+    <p class="sample">${esc(window.PLAN8.src)} Ocupación, temperatura y CO₂ son lecturas simuladas para la demo.</p>`;
+}
+setInterval(() => { if (S.planMode === 'real' && document.getElementById('plan') && S.tab === 'mide' && S.site === 'edificio') { Object.values(RL).forEach((x) => { x.j = Math.max(0, Math.min(1, x.j + (Math.random() - .5) * .08)); }); drawPlan8(document.getElementById('plan')); } }, 6000);
+
 /* ---- planta del piso a escala ---- */
 function drawPlan() {
   const el = document.getElementById('plan'); if (!el) return;
+  if (S.planMode === 'real' && window.PLAN8) { drawPlan8(el); return; }
+  const ri = document.getElementById('roomInfo'); if (ri) ri.innerHTML = '';
   const a = cur(), lv = S.planLv && S.planLv !== a.lv ? S.planLv : a.lv; S.planLv = null;
   const L = local(footprint()), pts = L.pts;
   let ang = 0, best = 0; for (let i = 0; i < pts.length - 1; i++) { const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], d = Math.hypot(dx, dy); if (d > best) { best = d; ang = Math.atan2(dy, dx); } }
@@ -585,7 +641,7 @@ function drawPlan() {
   const sb = [5, 10, 20, 50].find((m) => m * s > 70) || 50;
   const nAng = -ang * 180 / Math.PI;
   const midX = P([x0 + Wm / 2, 0])[0];
-  document.getElementById('planT').textContent = `Planta · ${nivelTxt(lv)}`;
+  document.getElementById('planT').textContent = `Planta · ${nivelTxt(lv)}`; const pn = document.getElementById('planN'); if (pn) pn.textContent = 'Contorno real de OpenStreetMap a escala · posiciones de equipos aproximadas';
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Planta a escala de ${nivelTxt(lv)}">
     <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,.07)" stroke-width="2"/></pattern></defs>
     <path d="${path}" fill="url(#hatch)" stroke="${st === 'Operativo' ? 'rgba(159,216,255,.8)' : EC[st]}" stroke-width="2.5" style="filter:drop-shadow(0 0 6px ${st === 'Operativo' ? 'rgba(159,216,255,.4)' : EC[st]})"/>
