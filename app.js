@@ -328,10 +328,10 @@ function initMap() {
   S.map = map;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-right');
   map.addControl(new maplibregl.ScaleControl({unit:'metric', maxWidth:120}), 'bottom-right');
-  const to = setTimeout(() => { if (!map.loaded()) { fb.innerHTML = 'El mapa base no respondió. Revisa la conexión a internet: el mapa en vivo solo funciona en la versión publicada (GitHub Pages).'; srcSet('tiles', 'err', 'Sin respuesta del servidor de teselas'); } }, 12000);
-  map.on('error', (e) => { if (!map.loaded()) srcSet('tiles', 'err', 'Error al cargar teselas'); });
+  let ok = false; const to = setTimeout(() => { if (!ok) { fb.innerHTML = 'El mapa base no respondió. Revisa la conexión a internet: el mapa en vivo solo funciona en la versión publicada (GitHub Pages).'; srcSet('tiles', 'err', 'Sin respuesta del servidor de teselas'); } }, 25000);
+  map.on('error', () => { if (!ok) srcSet('tiles', 'load', 'Reintentando teselas…'); });
   map.on('load', () => {
-    clearTimeout(to); fb.remove(); srcSet('tiles', 'ok', 'Estilo oscuro de OpenFreeMap con edificios 3D');
+    ok = true; clearTimeout(to); const f2 = document.getElementById('mapfb'); if (f2) f2.remove(); srcSet('tiles', 'ok', 'Estilo oscuro de OpenFreeMap con edificios 3D');
     const firstSym = (map.getStyle().layers.find((l) => l.type === 'symbol') || {}).id;
     map.addLayer({id:'b3d', type:'fill-extrusion', source:'openmaptiles', 'source-layer':'building', minzoom:14, paint:{'fill-extrusion-color':'#1f2b40', 'fill-extrusion-height':['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity':0.85}}, firstSym);
     if (ed) {
