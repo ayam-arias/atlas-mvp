@@ -338,13 +338,13 @@ function initMap() {
   let map;
   try { map = new maplibregl.Map({container:el, style:styleFor(S.base === 'sv' || S.base === 'gm' ? 'dark' : S.base), center: ed ? [TOWER.lon, TOWER.lat] : [PROV.lon, PROV.lat], zoom: ed ? 17.2 : 13.4, pitch: ed ? 60 : 0, bearing: ed ? -28 : 0, maxPitch:75, attributionControl:{compact:true}}); }
   catch (e) { fb.innerHTML = 'No se pudo iniciar el mapa.'; return; }
-  S.map = map;
+  S.map = map; window.__map = map;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-right');
   map.addControl(new maplibregl.ScaleControl({unit:'metric', maxWidth:120}), 'bottom-right');
   let ok = false; const to = setTimeout(() => { if (!ok) { fb.innerHTML = 'El mapa base no respondió. Revisa la conexión a internet: el mapa en vivo solo funciona en la versión publicada (GitHub Pages).'; srcSet('tiles', 'err', 'Sin respuesta del servidor de teselas'); } }, 25000);
   map.on('error', () => { if (!ok) srcSet('tiles', 'load', 'Reintentando teselas…'); });
   map.on('load', () => { ok = true; clearTimeout(to); const f2 = document.getElementById('mapfb'); if (f2) f2.remove(); srcSet('tiles', 'ok', 'OpenFreeMap, Esri World Imagery, AWS Terrain y OpenStreetMap'); if (S.base === 'sv' || S.base === 'gm') showIframe(S.base); });
-  map.on('style.load', () => addOverlays(map, ed));
+  map.on('style.load', () => { try { addOverlays(map, ed); } catch (e) { console.error('overlays', e); } });
 }
 function addOverlays(map, ed) {
     if (S.base === 'relieve') { try { if (!map.getSource('dem')) map.addSource('dem', {type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize:256, encoding:'terrarium', maxzoom:14, attribution:'Relieve: Mapzen Terrain Tiles (AWS)'}); map.addLayer({id:'hill', type:'hillshade', source:'dem', paint:{'hillshade-exaggeration':0.5}}); map.setTerrain({source:'dem', exaggeration:1.5}); } catch (_) {} } else { try { map.setTerrain(null); } catch (_) {} }
