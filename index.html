@@ -55,6 +55,15 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 #view .rk{grid-template-columns:2.4rem minmax(0,1fr) 5rem auto auto}
 #view .rklist{max-height:660px;overflow:auto;margin-top:10px;padding-right:4px}
 @media(max-width:640px){#view .rk{grid-template-columns:2.2rem minmax(0,1fr) auto}#view .rk .meter,#view .rk .qa{display:none}}
+.w3canvas{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:16px;touch-action:none;cursor:grab}
+.w3hud{position:absolute;inset:0;pointer-events:none;z-index:2}.w3hud>*{pointer-events:auto}
+.w3top{position:absolute;top:12px;left:12px;max-width:52%;border-radius:999px!important;padding:7px 14px!important;font-size:13px;background:rgba(14,20,34,.7)}
+.w3ctl{position:absolute;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.w3help{position:absolute;bottom:12px;left:12px;border-radius:999px!important;padding:6px 12px!important;font-size:12px;color:var(--mut);background:rgba(14,20,34,.7)}
+.w3pad{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:6px}
+.w3pad[hidden]{display:none}.w3pad button{border-radius:14px;border:1px solid var(--stroke2);background:rgba(20,28,44,.75);color:#fff;font-size:18px;backdrop-filter:blur(10px)}
+.w3pad [data-k=f]{grid-column:2;grid-row:1}.w3pad [data-k=l]{grid-column:1;grid-row:2}.w3pad [data-k=b]{grid-column:2;grid-row:2}.w3pad [data-k=r]{grid-column:3;grid-row:2}
+#plan:has(.w3canvas){border-radius:16px;overflow:hidden;background:#0b1424}
 .plangrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,21rem);gap:16px;align-items:start;margin-top:8px}@media(max-width:1000px){.plangrid{grid-template-columns:minmax(0,1fr)}}
 .ifr{position:absolute;inset:0;z-index:4;background:#000}.ifr iframe,.camview iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ifr-tag{position:absolute;left:12px;bottom:12px;z-index:5;border-radius:999px;padding:6px 12px;font-size:12px;background:rgba(14,20,34,.7);display:inline-flex;align-items:center}
@@ -299,7 +308,7 @@ body.solo .phone{width:100%;padding:0;border-radius:0;background:none;box-shadow
 
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/echarts.min.js"></script>
-<script src="data.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="data.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
