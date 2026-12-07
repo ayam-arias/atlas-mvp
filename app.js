@@ -10,6 +10,7 @@ const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 const SAT_STYLE = {version:8, glyphs:GLYPHS, sources:{sat:{type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:19, attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'}, openmaptiles:{type:'vector', url:'https://tiles.openfreemap.org/planet'}},
   layers:[{id:'bg', type:'background', paint:{'background-color':'#0a1220'}}, {id:'sat', type:'raster', source:'sat'}, {id:'roads-lbl', type:'symbol', source:'openmaptiles', 'source-layer':'transportation_name', minzoom:14, layout:{'text-field':['get', 'name'], 'text-font':['Noto Sans Regular'], 'text-size':11, 'symbol-placement':'line'}, paint:{'text-color':'#ffffff', 'text-halo-color':'rgba(0,0,0,.8)', 'text-halo-width':1.5}}]};
 const OSM_STYLE = {version:8, glyphs:GLYPHS, sources:{osm:{type:'raster', tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize:256, maxzoom:19, attribution:'© OpenStreetMap contributors'}, openmaptiles:{type:'vector', url:'https://tiles.openfreemap.org/planet'}}, layers:[{id:'osm', type:'raster', source:'osm'}]};
+const PROV_BB = [[-70.6425,-33.4535],[-70.5765,-33.4040]];
 const BASES = [['dark','Mapa'],['sat','Satélite'],['relieve','Relieve 3D'],['osm','OSM'],['sv','Street View'],['gm','Google Maps']];
 const styleFor = (b) => b === 'sat' ? SAT_STYLE : b === 'osm' ? OSM_STYLE : b === 'relieve' ? 'https://tiles.openfreemap.org/styles/liberty' : STYLE;
 const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
@@ -18,7 +19,7 @@ const SITE = {edificio:{nom:'Edificio Santa Rosa 76',corto:'Santa Rosa 76',cli:'
 const TABS = [['mide','Panel','Mide','<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>'],['predice','Predicción','Predice','<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>'],['actua','Órdenes','Actúa','<path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L3 18l3 3 6.1-6.1a4 4 0 0 0 5.6-5.6l-2.5 2.5-2.8-.7-.7-2.8z"/>'],['esg','Sostenibilidad','ESG','<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l7-7"/>']];
 const store = {get:(k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
 const S = {site:'edificio',tab:'mide',sel:{edificio:'EYE-2',comuna:'LUM-0533'},red:20,auto:!matchMedia('(prefers-reduced-motion: reduce)').matches,esgSim:false,
-  layers:{atlas:true,sem:true,lum:true,cam:false,lim:true}, base:'dark', camsrc:'osm', windyKey:store.get('atlas-windy') || '',
+  layers:{atlas:true,sem:true,lum:true,cam:false,lim:true}, base:'dark', camsrc:'osm', orbit:true, sun:{day:'hoy', h:(() => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 7 || h > 20.5 ? 12 : h; })(), play:false}, windyKey:store.get('atlas-windy') || '',
   ots:[{id:'OT-1041',a:'UMA-2',tipo:'Preventiva',st:'abierta',tec:TEC[2],costo:0},{id:'OT-1042',a:'ASC-A4',tipo:'Correctiva',st:'validacion',tec:TEC[1],costo:2840000,esp:0},{id:'OT-1037',a:'BOM-1',tipo:'Preventiva',st:'cerrada',tec:TEC[1],costo:640000,ah:2150000},{id:'OT-2107',a:'RIE-03',tipo:'Correctiva',st:'abierta',tec:TEC[3],costo:0},{id:'OT-2099',a:'LUM-0418',tipo:'Reemplazo',st:'cerrada',tec:TEC[0],costo:610000,ah:420000}],
   seq:1100,T:{screen:'scan',id:null,draft:null},kw:{edificio:312,comuna:41},
   log:[[-42,'Sensor de nivel del pozo S2 sobre 70 %','edificio'],[-95,'OT-1042 enviada a validación por M. Soto','edificio'],[-160,'LUM-0533 sin consumo según telegestión','comuna'],[-310,'Inspección de recepción en piso 5 iniciada','edificio'],[-600,'OT-2099 cerrada: LUM-0418 reemplazada por LED','comuna']].map((x) => ({t:Date.now() + x[0] * 60000, txt:x[1], s:x[2]})),
@@ -55,7 +56,7 @@ async function getJSON(url, opt, ms = 15000) { const c = new AbortController(); 
 function overpass(q) { return Promise.any(OVERPASS.map((u) => getJSON(u, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}}, 45000).then((j) => { if (!j || !Array.isArray(j.elements) || !j.elements.length) throw new Error('vacío'); return j; }))); }
 function srcSet(k, st, txt) { S.src[k] = {st, txt, t:Date.now()}; const el = document.getElementById('srcs'); if (el) el.innerHTML = srcHTML(); }
 async function loadWeather() {
-  try { const j = await getJSON('https://api.open-meteo.com/v1/forecast?latitude=-33.44&longitude=-70.65&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&hourly=temperature_2m&timezone=America%2FSantiago&forecast_days=3');
+  try { const j = await getJSON('https://api.open-meteo.com/v1/forecast?latitude=-33.44&longitude=-70.65&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&hourly=temperature_2m,direct_normal_irradiance,diffuse_radiation&timezone=America%2FSantiago&forecast_days=3');
     S.wx = j; srcSet('wx', 'ok', `${nf(j.current.temperature_2m, 1)} °C ahora · máx. ${nf(j.daily.temperature_2m_max[0])} °C · puesta de sol ${j.daily.sunset[0].slice(11)}`); refresh(); }
   catch (e) { srcSet('wx', 'err', 'Sin conexión: se usa el último valor conocido'); }
   try { const j = await getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-33.44&longitude=-70.65&current=pm2_5,pm10&timezone=America%2FSantiago');
@@ -178,7 +179,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('.seg button'); if (!b) return; const s = b.closest('.seg'), v = b.dataset.v;
   s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); segFit(s.parentElement);
   const n = s.dataset.seg;
-  setTimeout(() => { if (n === 'site') setSite(v); if (n === 'red') { S.red = +v; render(); } if (n === 'cam') camView(v); if (n === 'base') setBase(v); if (n === 'camsrc') { S.camsrc = v; drawCams(); } }, 180);
+  setTimeout(() => { if (n === 'site') setSite(v); if (n === 'red') { S.red = +v; render(); } if (n === 'cam') camView(v); if (n === 'base') setBase(v); if (n === 'camsrc') { S.camsrc = v; drawCams(); } if (n === 'sunday') { S.sun.day = v; S.charts = S.charts.filter((c) => { const id = c.getDom().id; if (id === 'chSun' || id === 'chSunY') { c.dispose(); return false; } return true; }); drawSolar(); sunTick(); } }, 180);
 });
 window.addEventListener('resize', () => { segFit(); S.charts.forEach((c) => c.resize()); });
 
@@ -199,7 +200,7 @@ function header() {
   const f = new Intl.DateTimeFormat('es-CL', {weekday:'long', day:'numeric', month:'long'}).format(new Date());
   const wx = S.wx ? ` · <span class="wx">Santiago ${nf(S.wx.current.temperature_2m, 1)} °C${S.aq ? ` · MP2,5 ${nf(S.aq.pm2_5)}` : ''}</span>` : '';
   document.getElementById('sub').innerHTML = `${f.charAt(0).toUpperCase() + f.slice(1)} · <span class="live">En vivo</span>${wx}`;
-  document.getElementById('sitebar').innerHTML = `<div class="hd">${seg('site', [['edificio','Edificio Santa Rosa 76'],['comuna','Comuna de Providencia']], S.site)}<span class="note">${S.site === 'edificio' ? 'Cliente privado · Av. Santa Rosa 76, Santiago · torre de 19 pisos' : 'Cliente público · espacio público comunal'}</span></div>`;
+  document.getElementById('sitebar').innerHTML = `<div class="hd">${seg('site', [['edificio','Edificio Santa Rosa 76'],['comuna','Comuna de Providencia']], S.site)}<span class="note">${S.site === 'edificio' ? 'Cliente privado · Nido Lucía, Av. Santa Rosa 76, Santiago · torre de 19 pisos' : 'Cliente público · espacio público comunal'}</span></div>`;
 }
 function route() {
   const h = (location.hash || '').slice(1).toLowerCase(), m = h.match(/^tec-(.+)$/);
@@ -281,7 +282,7 @@ function viewMide() {
     <div class="card glass"><div class="hd"><div><h2>${ed ? 'Gemelo digital georreferenciado' : 'Mapa de activos de Providencia'}</h2><p class="note">${ed ? 'Huella real de OpenStreetMap extruida por piso · toca un piso' : 'Límite comunal oficial · escala métrica · toca un activo'}</p></div>
       ${ed ? `<div class="tools">${seg('cam', [['3d','3D'],['planta','Cenital']], '3d')}<label class="switch"><input type="checkbox" id="auto" ${S.auto ? 'checked' : ''}>Girar</label></div>` : ''}</div>
       <div style="margin-top:10px;overflow-x:auto">${seg('base', BASES, S.base)}</div>
-      <div class="map" id="map"><div class="mapfb" id="mapfb">Cargando mapa…</div><div class="ifr" id="ifr" hidden></div>
+      <div class="map" id="map"><div class="mapfb" id="mapfb">Cargando mapa…</div><div class="ifr" id="ifr" hidden></div><div class="ovl br"><div class="dialbox glass"><div class="dial" id="dial" title="Arrastra para girar 360°"><i id="needle"></i><b>N</b></div><div class="dialbtn"><button class="pill sm" data-rot="-45" aria-label="Girar a la izquierda">⟲</button><button class="pill sm" data-rot="0" aria-label="Norte arriba">N</button><button class="pill sm" data-rot="45" aria-label="Girar a la derecha">⟳</button></div>${ed ? `<label class="switch" style="font-size:12px"><input type="checkbox" id="orbit" ${S.orbit ? 'checked' : ''} style="transform:scale(.8);margin:-3px -4px">Orbitar con la mano</label>` : '<span class="note" style="margin:0;font-size:11.5px">Recorrido limitado a Providencia</span>'}</div></div>
         ${ed ? `<div class="ovl bl"><div class="glass legend">${Object.keys(EC).map((e) => `<span><i class="dot" style="background:${EC[e]}"></i>${e}</span>`).join('')}</div></div>` :
         `<div class="ovl tl"><div class="glass" style="display:flex;flex-direction:column;gap:8px">${[['atlas','Activos Atlas'],['sem','Semáforos OSM'],['lum','Luminarias OSM'],['cam','Cámaras OSM (ubicación)'],['lim','Límite comunal']].map(([k, l]) => `<label class="switch" style="font-size:12.5px"><input type="checkbox" data-layer="${k}" ${S.layers[k] ? 'checked' : ''} style="transform:scale(.8);margin:-3px -4px">${l}</label>`).join('')}</div></div>`}
       </div>
@@ -290,17 +291,21 @@ function viewMide() {
     <aside class="card glass" id="ficha">${ficha(cur())}</aside>
   </section>
   <section class="grid2b">
+    ${ed ? `<div class="card glass" id="solar" style="grid-column:1/-1"></div>` : ''}
     ${ed ? `<div class="card glass"><div class="hd"><div><h2 id="planT">Planta</h2><p class="note">Contorno real a escala · posiciones de equipos aproximadas</p></div></div><div class="plan" id="plan"></div></div>` : ''}
-    <div class="card glass" id="camcard"><div class="hd"><div><h2>Cámaras</h2><p class="note">Cámaras cercanas al activo seleccionado</p></div>${seg('camsrc', [['osm','Cámaras OSM'],['windy','Webcams en vivo (Windy)']], S.camsrc)}</div><div id="camBody"></div></div>
+    <div class="card glass" id="camcard" style="grid-column:1/-1"><div class="hd"><div><h2>Cámaras</h2><p class="note">Cámaras cercanas al activo seleccionado</p></div>${seg('camsrc', [['osm','Cámaras OSM'],['windy','Webcams en vivo (Windy)']], S.camsrc)}</div><div id="camBody"></div></div>
     <div class="card glass"><h2>Fuentes de datos conectadas</h2><p class="note">Datos abiertos que Atlas consulta en vivo desde el navegador</p><div class="src" id="srcs">${srcHTML()}</div></div>
   </section>
   <section class="card glass"><div class="hd"><div><h2>Inventario</h2><p class="note">Ordenado por riesgo Atlas · en rojo, mantenciones vencidas</p></div><span class="note">Ctrl+K para buscar</span></div>
     <div class="scroll"><table><thead><tr><th>Activo</th><th>Descripción</th><th>Tipo</th><th>Estado</th><th class="n">Condición</th><th class="n">Riesgo</th><th>Próx. mantención</th></tr></thead><tbody id="inv">${invRows()}</tbody></table></div></section>`;
   const au = document.getElementById('auto'); if (au) au.addEventListener('change', () => { S.auto = au.checked; if (S.auto) spin(); });
   V.querySelectorAll('[data-layer]').forEach((c) => c.addEventListener('change', () => { S.layers[c.dataset.layer] = c.checked; layerVis(); }));
-  if (ed) drawPlan();
+  if (ed) { drawPlan(); drawSolar(); }
   drawCams();
   initMap();
+  const ob = document.getElementById('orbit'); if (ob) ob.addEventListener('change', () => { S.orbit = ob.checked; if (S.map) { if (S.orbit) S.map.dragPan.disable(); else S.map.dragPan.enable(); } toast(S.orbit ? 'Arrastra para orbitar alrededor de la torre' : 'Arrastre libre dentro del entorno de la torre'); });
+  V.querySelectorAll('[data-rot]').forEach((b) => b.addEventListener('click', () => { const m = S.map; if (!m) return; const d = +b.dataset.rot; S.auto = false; const au = document.getElementById('auto'); if (au) au.checked = false; m.easeTo({bearing: d === 0 ? 0 : m.getBearing() + d, duration:600}); }));
+  dialInit();
 }
 function updateMide() {
   const h3 = document.getElementById('hs3'); if (h3) h3.textContent = S.site === 'edificio' ? (S.wx ? nf(heat()) + ' °C' : '—') : (S.osm ? nf(S.osm.sem.length) : '—');
@@ -339,6 +344,9 @@ function initMap() {
   try { map = new maplibregl.Map({container:el, style:styleFor(S.base === 'sv' || S.base === 'gm' ? 'dark' : S.base), center: ed ? [TOWER.lon, TOWER.lat] : [PROV.lon, PROV.lat], zoom: ed ? 17.2 : 13.4, pitch: ed ? 60 : 0, bearing: ed ? -28 : 0, maxPitch:75, attributionControl:{compact:true}}); }
   catch (e) { fb.innerHTML = 'No se pudo iniciar el mapa.'; return; }
   S.map = map; window.__map = map;
+  if (ed) { map.setMaxBounds([[TOWER.lon - 0.0065, TOWER.lat - 0.0055], [TOWER.lon + 0.0065, TOWER.lat + 0.0055]]); map.setMinZoom(15.6); orbitInit(map); }
+  else { map.setMaxBounds(PROV_BB); map.setMinZoom(12.4); }
+  map.on('rotate', needle);
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-right');
   map.addControl(new maplibregl.ScaleControl({unit:'metric', maxWidth:120}), 'bottom-right');
   let ok = false; const to = setTimeout(() => { if (!ok) { fb.innerHTML = 'El mapa base no respondió. Revisa la conexión a internet: el mapa en vivo solo funciona en la versión publicada (GitHub Pages).'; srcSet('tiles', 'err', 'Sin respuesta del servidor de teselas'); } }, 25000);
@@ -352,6 +360,8 @@ function addOverlays(map, ed) {
     const firstSym = (map.getStyle().layers.find((l) => l.type === 'symbol') || {}).id;
     if (!hasExt) map.addLayer({id:'b3d', type:'fill-extrusion', source:'openmaptiles', 'source-layer':'building', minzoom:14, paint:{'fill-extrusion-color':S.base === 'sat' ? '#d9e2ef' : '#1f2b40', 'fill-extrusion-height':['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity':S.base === 'sat' ? 0.35 : 0.85}}, firstSym);
     if (ed) {
+      map.addSource('shadow', {type:'geojson', data:shadowGeo()});
+      map.addLayer({id:'shadow', type:'fill', source:'shadow', paint:{'fill-color':'#000', 'fill-opacity':0.45}});
       map.addSource('floors', {type:'geojson', data:floorsGeo()});
       map.addLayer({id:'floors', type:'fill-extrusion', source:'floors', filter:['==', ['get', 'sel'], 0], paint:{'fill-extrusion-color':['get', 'col'], 'fill-extrusion-height':['get', 'h'], 'fill-extrusion-base':['get', 'b'], 'fill-extrusion-opacity':0.62}});
       map.addLayer({id:'floors-sel', type:'fill-extrusion', source:'floors', filter:['==', ['get', 'sel'], 1], paint:{'fill-extrusion-color':['get', 'col'], 'fill-extrusion-height':['get', 'h'], 'fill-extrusion-base':['get', 'b'], 'fill-extrusion-opacity':0.95}});
@@ -361,6 +371,7 @@ function addOverlays(map, ed) {
         onOnce(map, 'mouseleave', id, () => { map.getCanvas().style.cursor = ''; pop.remove(); });
         onOnce(map, 'click', id, (e) => { const n = e.features[0].properties.n, as = A.filter((a) => a.s === 'edificio' && a.lv === n).sort((x, y) => risk(y).r - risk(x).r); if (as[0]) select(as[0].id); else { S.planLv = n; drawPlan(); toast(`Piso ${n}: sin equipos registrados`, false); } });
       });
+      setTimeout(sunTick, 50);
       onOnce(map, 'dragstart', null, () => { S.auto = false; const au = document.getElementById('auto'); if (au) au.checked = false; });
       spin();
     } else {
@@ -412,9 +423,11 @@ function drawCams(openId) {
   if (!S.osm) { el.innerHTML = '<p class="note">Cargando cámaras desde OpenStreetMap…</p>'; return; }
   const pickId = openId || (L[0] && L[0].c.id), pc = L.find((x) => x.c.id == pickId) || (S.osm.cam.find((x) => x.id == pickId) ? {c:S.osm.cam.find((x) => x.id == pickId), d:0} : null);
   const dir = pc ? camDir(pc.c) : null;
-  el.innerHTML = `<div class="camgrid"><div class="camlist">${L.map(({c, d}) => { const t = c.tags || {}; return `<button class="pick ${c.id == pickId ? 'on' : ''}" data-cam="${c.id}"><span><b>${esc(t['surveillance:type'] === 'ALPR' ? 'Lector de patentes' : t['surveillance'] === 'traffic' || t['surveillance:zone'] === 'traffic' ? 'Cámara de tránsito' : 'Cámara de vigilancia')}</b><br><span class="note">Nodo OSM ${c.id} · a ${nf(d)} m${camDir(c) != null ? ` · mira a ${nf(camDir(c))}°` : ''}${t.operator ? ' · ' + esc(t.operator) : ''}</span></span><span class="chip" style="--c:#64A8FF">Ubicación</span></button>`; }).join('') || '<p class="note">No hay cámaras mapeadas cerca de este activo.</p>'}</div>
-    <div class="camview" id="camView">${pc ? `<iframe title="Vista de la cámara" src="${svURL(pc.c.lat, pc.c.lon, dir != null ? dir : 0)}" loading="lazy" allowfullscreen></iframe><span class="ifr-tag glass"><span class="live" style="margin-right:4px"></span>Vista en la ubicación${dir != null ? ' y orientación' : ''} de la cámara ${pc.c.id} · Street View</span>` : ''}</div></div>
-    <p class="sample">Las cámaras municipales (central 1414) y las de la UOCT no publican video: es circuito cerrado protegido por la Ley 19.628. Atlas muestra su ubicación real mapeada en OpenStreetMap y la escena a nivel de calle; el conector de video queda listo para un convenio en el piloto.</p>`;
+  const kind = (t) => t['surveillance:type'] === 'ALPR' ? ['Lector de patentes', '#F28C4E'] : (t.surveillance === 'traffic' || t['surveillance:zone'] === 'traffic') ? ['Cámara de tránsito', '#FFC79E'] : ['Cámara de vigilancia', '#64A8FF'];
+  const camIco = '<path d="M4 7h11l3 3v4l-3 3H4z"/><circle cx="9.5" cy="12" r="2.5"/><path d="M18 10l3-2v8l-3-2"/>';
+  el.innerHTML = `<div class="camgrid"><div class="camlist">${L.map(({c, d}) => { const t = c.tags || {}, k = kind(t), dr = camDir(c); return `<button class="camrow ${c.id == pickId ? 'on' : ''}" data-cam="${c.id}"><span class="cico" style="--c:${k[1]}">${ICON(camIco)}</span><span class="ctx"><b>${k[0]}</b><small>${nf(d)} m · nodo ${c.id}${t.operator ? ' · ' + esc(t.operator) : ''}</small></span><span class="cdir" title="${dr != null ? 'Mira a ' + nf(dr) + '°' : 'Orientación no mapeada'}">${dr != null ? `<svg viewBox="0 0 24 24" style="transform:rotate(${dr}deg)"><path d="M12 3l5 14-5-3-5 3z" fill="currentColor"/></svg>` : '·'}</span></button>`; }).join('') || '<p class="note">No hay cámaras mapeadas cerca de este activo.</p>'}</div>
+    <div class="camview" id="camView">${pc ? `<iframe title="Vista de la cámara" src="${svURL(pc.c.lat, pc.c.lon, dir != null ? dir : 0)}" loading="lazy" allowfullscreen></iframe><span class="ifr-tag glass"><span class="live" style="margin-right:6px">${esc(kind(pc.c.tags || {})[0])}</span>&nbsp;· ${dir != null ? 'mirando a ' + nf(dir) + '°' : 'orientación no mapeada'} · Street View</span>` : ''}</div></div>
+    <p class="sample">Las cámaras municipales (central 1414) y las de la UOCT no publican video: es circuito cerrado protegido por la Ley 19.628. Atlas muestra la ubicación real mapeada en OpenStreetMap y la escena a nivel de calle en esa posición; el conector de video queda listo para un convenio en el piloto.</p>`;
   el.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => drawCams(b.dataset.cam)));
 }
 async function drawWindy(el) {
@@ -446,6 +459,102 @@ async function drawWindy(el) {
     document.getElementById('wforget').addEventListener('click', () => { S.windyKey = ''; store.set('atlas-windy', ''); drawWindy(el); });
   }
 }
+
+/* ---- control de giro 360° y órbita ---- */
+function needle() { const n = document.getElementById('needle'); if (n && S.map) n.style.transform = `rotate(${-S.map.getBearing()}deg)`; const d = document.getElementById('dial'); if (d && S.map) d.querySelector('b').style.transform = `rotate(${-S.map.getBearing()}deg)`; }
+function dialInit() {
+  const d = document.getElementById('dial'); if (!d) return; let on = false;
+  const ang = (e) => { const r = d.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; };
+  d.addEventListener('pointerdown', (e) => { on = true; d.setPointerCapture(e.pointerId); S.auto = false; const au = document.getElementById('auto'); if (au) au.checked = false; if (S.map) S.map.setBearing(-ang(e)); e.preventDefault(); });
+  d.addEventListener('pointermove', (e) => { if (on && S.map) S.map.setBearing(-ang(e)); });
+  d.addEventListener('pointerup', () => { on = false; });
+}
+function orbitInit(map) {
+  if (S.orbit) map.dragPan.disable();
+  const c = map.getCanvasContainer(); let st = null;
+  c.addEventListener('pointerdown', (e) => { if (!S.orbit || e.button !== 0) return; st = {x:e.clientX, y:e.clientY, b:map.getBearing(), p:map.getPitch()}; });
+  window.addEventListener('pointermove', (e) => { if (!st || !S.orbit) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) < 3) return; S.auto = false; const au = document.getElementById('auto'); if (au) au.checked = false; map.jumpTo({center:[TOWER.lon, TOWER.lat], bearing:st.b - dx * 0.45, pitch:Math.max(0, Math.min(75, st.p - dy * 0.3))}); });
+  window.addEventListener('pointerup', () => { st = null; });
+}
+
+/* ---- asoleamiento: posición solar, sombra y carga de clima ---- */
+function sunPos(date, lat, lon) {
+  const rad = Math.PI / 180, d = date.valueOf() / 864e5 - 0.5 + 2440588 - 2451545, e = rad * 23.4397;
+  const M = rad * (357.5291 + 0.98560028 * d), C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)), L = M + C + rad * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(L) * Math.sin(e)), ra = Math.atan2(Math.sin(L) * Math.cos(e), Math.cos(L)), phi = rad * lat, H = rad * (280.16 + 360.9856235 * d) - rad * -lon - ra;
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)), alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+  return {alt:alt / rad, az:((az / rad) + 180) % 360};
+}
+const FLOOR_H = 3.5, HT = 19 * FLOOR_H, WWR = 0.45, SHGC = 0.6, SHGC_CTRL = 0.3, COP = 3, TARIFA = 150;
+function sunDate(h) { const now = new Date(), y = now.getFullYear(); const base = S.sun.day === 'hoy' ? new Date(y, now.getMonth(), now.getDate()) : S.sun.day === 'verano' ? new Date(y, 11, 21) : S.sun.day === 'invierno' ? new Date(y, 5, 21) : new Date(y, 2, 21); base.setMinutes(Math.round(h * 60)); return base; }
+function facades() {
+  const L = local(footprint()), p = L.pts; let area = 0; for (let i = 0; i < p.length - 1; i++) area += p[i][0] * p[i + 1][1] - p[i + 1][0] * p[i][1];
+  const s = area > 0 ? 1 : -1, F = [];
+  for (let i = 0; i < p.length - 1; i++) { const dx = p[i + 1][0] - p[i][0], dy = p[i + 1][1] - p[i][1], len = Math.hypot(dx, dy); if (len < 1) continue; const nx = s * dy, ny = -s * dx; F.push({len, n:(Math.atan2(nx, ny) * 180 / Math.PI + 360) % 360}); }
+  return F;
+}
+const card4 = (n) => ['Norte', 'Oriente', 'Sur', 'Poniente'][Math.round(n / 90) % 4];
+function irr(alt, az, n, dniReal, dhiReal) {
+  if (alt <= 0) return 0;
+  const am = 1 / Math.max(0.05, Math.sin(alt * Math.PI / 180)), dni = dniReal != null ? dniReal : 1353 * Math.pow(0.7, Math.pow(am, 0.678)) * 0.85, dhi = dhiReal != null ? dhiReal : 0.12 * dni;
+  const cos = Math.cos(alt * Math.PI / 180) * Math.cos((az - n) * Math.PI / 180);
+  return Math.max(0, cos) * dni + dhi * 0.5;
+}
+function realRad(date) { if (!S.wx || !S.wx.hourly || !S.wx.hourly.direct_normal_irradiance || S.sun.day !== 'hoy') return null; const key = `${ds(date)}T${pad(date.getHours())}:00`; const i = S.wx.hourly.time.indexOf(key); return i < 0 ? null : {dni:S.wx.hourly.direct_normal_irradiance[i], dhi:S.wx.hourly.diffuse_radiation[i]}; }
+function dayProfile() {
+  const F = facades(), groups = {Norte:0, Oriente:0, Sur:0, Poniente:0}; F.forEach((f) => { groups[card4(f.n)] += f.len; });
+  const hours = [], series = {Norte:[], Oriente:[], Sur:[], Poniente:[]}; let gain = 0;
+  for (let h = 5; h <= 21; h++) { const dt = sunDate(h), sp = sunPos(dt, TOWER.lat, TOWER.lon), rr = realRad(dt); hours.push(pad(h) + ':00'); const acc = {Norte:0, Oriente:0, Sur:0, Poniente:0};
+    F.forEach((f) => { const I = irr(sp.alt, sp.az, f.n, rr ? rr.dni : null, rr ? rr.dhi : null); acc[card4(f.n)] += I * f.len; gain += I * f.len * HT * WWR * SHGC / 1000; });
+    Object.keys(acc).forEach((k) => series[k].push(groups[k] ? Math.round(acc[k] / groups[k]) : 0)); }
+  return {hours, series, gain, groups, real: S.sun.day === 'hoy' && !!realRad(sunDate(12))};
+}
+function annual() {
+  const F = facades(), wt = [1, 1, 0.8, 0.4, 0.1, 0, 0, 0.1, 0.4, 0.7, 0.9, 1], dim = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], y = new Date().getFullYear();
+  return wt.map((w, m) => { let g = 0; for (let h = 5; h <= 21; h++) { const dt = new Date(y, m, 21, h, 0), sp = sunPos(dt, TOWER.lat, TOWER.lon); F.forEach((f) => { g += irr(sp.alt, sp.az, f.n) * f.len * HT * WWR * SHGC / 1000; }); } return g * dim[m] * w / COP; });
+}
+function shadowGeo() {
+  const dt = sunDate(S.sun.h), sp = sunPos(dt, TOWER.lat, TOWER.lon); if (sp.alt < 2) return {type:'FeatureCollection', features:[]};
+  const L = local(footprint()), len = Math.min(400, HT / Math.tan(sp.alt * Math.PI / 180)), dir = (sp.az + 180) * Math.PI / 180, ox = Math.sin(dir) * len, oy = Math.cos(dir) * len;
+  const pts = L.pts.concat(L.pts.map((p) => [p[0] + ox, p[1] + oy]));
+  const hull = (() => { const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; P.forEach((p) => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); P.slice().reverse().forEach((p) => { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }); return lo.slice(0, -1).concat(up.slice(0, -1)); })();
+  const ring = hull.map((p) => [L.lo0 + p[0] / (111320 * L.k), L.la0 + p[1] / 110540]); ring.push(ring[0]);
+  return {type:'FeatureCollection', features:[{type:'Feature', properties:{}, geometry:{type:'Polygon', coordinates:[ring]}}]};
+}
+let sunT = 0;
+function drawSolar() {
+  const el = document.getElementById('solar'); if (!el) return;
+  const dt = sunDate(S.sun.h), sp = sunPos(dt, TOWER.lat, TOWER.lon), prof = dayProfile(), yr = annual(), tot = yr.reduce((s, v) => s + v, 0);
+  const len = sp.alt > 2 ? Math.min(400, HT / Math.tan(sp.alt * Math.PI / 180)) : 0;
+  const gday = prof.gain, eDay = gday / COP;
+  el.innerHTML = `<div class="hd"><div><h2>Asoleamiento, sombra y costo de clima</h2><p class="note">Posición solar calculada para Av. Santa Rosa 76 · sombra proyectada en el mapa 3D · ganancia solar por fachada</p></div>
+    ${seg('sunday', [['hoy','Hoy'],['verano','21 dic · verano'],['equinoccio','21 mar · equinoccio'],['invierno','21 jun · invierno']], S.sun.day)}</div>
+    <div class="sunbar"><button class="pill sm" id="sunplay">${S.sun.play ? 'Pausar' : 'Reproducir el día'}</button><input type="range" id="sunh" min="5" max="21" step="0.25" value="${S.sun.h.toFixed(2)}" aria-label="Hora del día"><b id="sunlbl">${pad(Math.floor(S.sun.h))}:${pad(Math.round((S.sun.h % 1) * 60))}</b></div>
+    <div class="kpis" style="margin-top:12px">
+      <div class="kpi glass"><div class="l"><span>Sol ahora</span></div><b id="sunpos">${sp.alt > 0 ? `${nf(sp.alt)}° · ${nf(sp.az)}°` : 'Bajo el horizonte'}</b><p class="note">altura · azimut</p></div>
+      <div class="kpi glass"><div class="l"><span>Largo de la sombra</span></div><b id="sunlen">${len ? nf(len) + ' m' : '—'}</b><p class="note">torre de ${nf(HT)} m</p></div>
+      <div class="kpi glass"><div class="l"><span>Ganancia solar del día</span>${prof.real ? '<span class="d">Open-Meteo</span>' : ''}</div><b>${nf(gday / 1000, 1)} MWh</b><p class="note">térmicos por ventanas</p></div>
+      <div class="kpi glass"><div class="l"><span>Clima por sol, al año</span></div><b>${nf(tot / 1000)} MWh</b><p class="note">${M(tot * TARIFA)} · ${nf(tot / 1000 * FE, 1)} tCO₂e</p></div>
+      <div class="kpi glass"><div class="l"><span>Ahorro con control solar (−${nf((1 - SHGC_CTRL / SHGC) * 100)} %)</span></div><b>${M(tot * TARIFA * (1 - SHGC_CTRL / SHGC))}</b><p class="note">al año, con lámina o celosías</p></div>
+    </div>
+    <div class="grid2b" style="margin-top:12px"><div><p class="note">Radiación sobre cada fachada en el día elegido, W/m²</p><div class="ch" id="chSun"></div></div><div><p class="note">Consumo eléctrico de clima por ganancia solar, kWh al mes</p><div class="ch" id="chSunY"></div></div></div>
+    <p class="sample">Modelo de cielo despejado${prof.real ? ' con radiación directa y difusa real de hoy (Open-Meteo)' : ''}. Supuestos del MVP: ${nf(WWR * 100)} % de superficie vidriada, factor solar ${SHGC} (vidrio simple de 1968), COP ${COP}, tarifa $${TARIFA}/kWh y temporada de enfriamiento de octubre a abril. No considera sombra de edificios vecinos; se calibra con medición real.</p>`;
+  const pal = {Norte:'#F28C4E', Oriente:'#FFC79E', Sur:'#64A8FF', Poniente:'#c4527f'};
+  mkChart('chSun', {legend:{top:0, right:0, textStyle:{color:'rgba(232,238,250,.75)'}}, xAxis:ax({type:'category', data:prof.hours, boundaryGap:false}), yAxis:ax({type:'value'}), series:Object.keys(prof.series).filter((k) => prof.groups[k]).map((k) => ({name:`${k} (${nf(prof.groups[k])} m)`, type:'line', smooth:true, symbol:'none', data:prof.series[k], lineStyle:{width:2.5, color:pal[k]}, itemStyle:{color:pal[k]}, areaStyle:{color:pal[k], opacity:0.08}}))});
+  mkChart('chSunY', {grid:{left:58, right:18, top:20, bottom:30}, tooltip:Object.assign({}, CH.tooltip, {valueFormatter:(v) => nf(v) + ' kWh'}), xAxis:ax({type:'category', data:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']}), yAxis:ax({type:'value'}), series:[{type:'bar', data:yr.map(Math.round), itemStyle:{borderRadius:[5, 5, 0, 0], color:new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset:0, color:'#F28C4E'}, {offset:1, color:'rgba(242,140,78,.25)'}])}}]});
+  requestAnimationFrame(() => segFit(el));
+  const r = document.getElementById('sunh'); r.addEventListener('input', () => { S.sun.h = +r.value; S.sun.play = false; sunTick(); });
+  document.getElementById('sunplay').addEventListener('click', () => { S.sun.play = !S.sun.play; document.getElementById('sunplay').textContent = S.sun.play ? 'Pausar' : 'Reproducir el día'; if (S.sun.play) playSun(); });
+}
+function sunTick() {
+  const dt = sunDate(S.sun.h), sp = sunPos(dt, TOWER.lat, TOWER.lon), len = sp.alt > 2 ? Math.min(400, HT / Math.tan(sp.alt * Math.PI / 180)) : 0;
+  const q = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  q('sunlbl', `${pad(Math.floor(S.sun.h))}:${pad(Math.round((S.sun.h % 1) * 60) % 60)}`); q('sunpos', sp.alt > 0 ? `${nf(sp.alt)}° · ${nf(sp.az)}°` : 'Bajo el horizonte'); q('sunlen', len ? nf(len) + ' m' : '—');
+  const r = document.getElementById('sunh'); if (r && document.activeElement !== r) r.value = S.sun.h;
+  const m = S.map; if (m && m.getSource && m.getSource('shadow')) m.getSource('shadow').setData(shadowGeo());
+  if (m && m.setLight) { try { m.setLight({anchor:'map', position:[1.5, (sp.az + 180) % 360, Math.max(10, 90 - Math.max(0, sp.alt))], intensity: sp.alt > 0 ? 0.55 : 0.15}); } catch (_) {} }
+}
+function playSun() { cancelAnimationFrame(sunT); let last = performance.now(); const step = (t) => { if (!S.sun.play || !document.getElementById('solar')) return; S.sun.h += (t - last) / 1000 * 1.2; last = t; if (S.sun.h > 21) S.sun.h = 5; sunTick(); sunT = requestAnimationFrame(step); }; sunT = requestAnimationFrame(step); }
 
 function mapData() {
   const m = S.map; if (!m || !m.isStyleLoaded()) return;
