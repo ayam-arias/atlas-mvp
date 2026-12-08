@@ -171,6 +171,13 @@ qi.addEventListener('input', () => {
 });
 qi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && hits[hi]) { res.querySelectorAll('button')[hi].click(); qi.value = ''; res.style.display = 'none'; } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; res.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === hi)); } if (e.key === 'Escape') res.style.display = 'none'; });
 document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); qi.focus(); } });
+// Atajos de presentación: 1–4 cambian de módulo; E = edificio, C = comuna (no actúan mientras se escribe ni en el recorrido 3D)
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+  if (S.w3 && document.getElementById('w3enter') && /^[wasdWASD]$/.test(e.key)) return;
+  const i = '1234'.indexOf(e.key); if (i >= 0 && TABS[i]) { setTab(TABS[i][0]); return; }
+  const k = e.key.toLowerCase(); if (k === 'e') setSite('edificio'); else if (k === 'c') setSite('comuna');
+});
 
 /* ---- control segmentado ---- */
 function seg(name, opts, val) { return `<div class="seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === val}">${l}</button>`).join('')}<i></i></div>`; }
